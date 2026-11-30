@@ -18,8 +18,8 @@
 
 A human-oriented REPL over a headless :class:`LocalEngineSession`: read a line,
 dispatch it to a command, render the structured result. This is the first
-frontend of the command engine (see docs/CommandEngine.md) — primarily for
-experimenting with and debugging the engine. Lines use the ``<noun> <verb>``
+frontend of the command engine (see docs/CommandEngine.md, and docs/CommandShell.md
+for how to use it) — primarily for experimenting with and debugging the engine. Lines use the ``<noun> <verb>``
 vocabulary, e.g.::
 
     picard> file add ~/Music/incoming/*.flac

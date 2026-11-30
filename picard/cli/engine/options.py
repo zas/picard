@@ -23,7 +23,7 @@ in-memory profile: :class:`SessionOptions` puts a "session" profile with the top
 priority in front of the user's profiles, and ``config.setting[...]`` then
 returns its values like any profile's. Nothing else needs to know.
 
-That only works for options that take part in profiles (180 of the 192), which
+That only works for options that take part in profiles, which
 excludes internal and interface state (theme, plugin state, scripts); those
 cannot be changed for a session. :meth:`SessionOptions.save` writes options to the
 configuration, the one deliberate way to make them last.
