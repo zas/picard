@@ -1066,7 +1066,24 @@ If `join` is not given, the performers are joined with ", ".
 You can use a regular expression in the form `/pattern/flags`. `flags` is optional.
 Currently the only supported flag is `i` (ignore case).
 
-For example, `$performer(/^guitars?$/i)` matches "guitar" or "Guitars", but not "bass guitar"."""
+For example, `$performer(/^guitars?\\$/i)` matches "guitar" or "Guitars", but not "bass guitar".
+In a script, `$` must be escaped as `\\$`."""
+    ),
+    examples=(
+        ScriptExample(
+            '$set(performer:guitar,A)\n$set(performer:bass guitar,B)\n$performer(guitar)',
+            result='A, B',
+            description=N_('Without slashes, `pattern` matches anywhere in the performance type.'),
+        ),
+        ScriptExample(
+            '$set(performer:guitar,A)\n$set(performer:bass guitar,B)\n$performer(/^guitars?\\$/i)',
+            result='A',
+            description=N_('A regular expression can match the whole performance type: "bass guitar" is ignored.'),
+        ),
+        ScriptExample(
+            '$set(performer:guitar,A)\n$set(performer:bass guitar,B)\n$performer(guitar,; )',
+            result='A; B',
+        ),
     ),
     since='0.10',
 )
