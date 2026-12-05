@@ -931,6 +931,17 @@ def func_not(parser, x):
 @script_function(
     signature=N_("$eq(x,y)"),
     documentation=N_("Returns true (1) if `x` is exactly equal to `y`. Otherwise returns an empty string."),
+    examples=(
+        ScriptExample(
+            '$eq(a,a)',
+            result='1',
+        ),
+        ScriptExample(
+            '$eq(a,A)',
+            result='',
+            description=N_('The comparison is case-sensitive.'),
+        ),
+    ),
 )
 def func_eq(parser, x, y):
     if x == y:
@@ -942,6 +953,17 @@ def func_eq(parser, x, y):
 @script_function(
     signature=N_("$ne(x,y)"),
     documentation=N_("Returns true (1) if `x` is not equal to `y`. Otherwise returns an empty string."),
+    examples=(
+        ScriptExample(
+            '$ne(a,A)',
+            result='1',
+            description=N_('The comparison is case-sensitive.'),
+        ),
+        ScriptExample(
+            '$ne(a,a)',
+            result='',
+        ),
+    ),
 )
 def func_ne(parser, x, y):
     if x != y:
