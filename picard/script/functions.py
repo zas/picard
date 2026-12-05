@@ -1051,6 +1051,17 @@ def func_lt(parser, x, y, _type=None):
 
 If `type` is unknown, or if `int`/`float` is requested but a value cannot be converted, the result is false (empty string)."""
     ),
+    examples=(
+        ScriptExample(
+            '$lte(2,10)',
+            result='1',
+        ),
+        ScriptExample(
+            '$lte(2,10,text)',
+            result='',
+            description=N_('Compare as text: "10" is before "2".'),
+        ),
+    ),
 )
 def func_lte(parser, x, y, _type=None):
     return _cmp(operator.le, x, y, _type)
@@ -1071,6 +1082,17 @@ def func_lte(parser, x, y, _type=None):
 
 If `type` is unknown, or if `int`/`float` is requested but a value cannot be converted, the result is false (empty string)."""
     ),
+    examples=(
+        ScriptExample(
+            '$gt(10,9)',
+            result='1',
+        ),
+        ScriptExample(
+            '$gt(10,9,text)',
+            result='',
+            description=N_('Compare as text: "10" is before "9".'),
+        ),
+    ),
 )
 def func_gt(parser, x, y, _type=None):
     return _cmp(operator.gt, x, y, _type)
@@ -1090,6 +1112,17 @@ def func_gt(parser, x, y, _type=None):
 - `auto` (default): try `int`, then `float`, then `text`
 
 If `type` is unknown, or if `int`/`float` is requested but a value cannot be converted, the result is false (empty string)."""
+    ),
+    examples=(
+        ScriptExample(
+            '$gte(a,A,nocase)',
+            result='1',
+            description=N_('Compare as text, ignoring case.'),
+        ),
+        ScriptExample(
+            '$gte(a,B,nocase)',
+            result='',
+        ),
     ),
 )
 def func_gte(parser, x, y, _type=None):
