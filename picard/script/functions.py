@@ -1770,12 +1770,19 @@ def func_slice(parser, multi, start_index, end_index=None, separator=MULTI_VALUE
 
 If `format` is given, it uses Python `strftime` [format codes](https://strftime.org/).
 If `format` is missing or empty, the default format `%Y-%m-%d %H:%M:%S` is used.
+In a script, each `%` of `format` must be escaped as `\\%`, otherwise it is read as the start of a variable (e.g. `\\%Y-\\%m-\\%d`).
 
 Note: Platform-specific formatting codes should be avoided to help ensure the
 portability of scripts across the different platforms. These codes include:
 remove zero-padding (e.g. `%-d` and `%-m` on Linux or macOS, and their
 equivalent `%#d` and `%#m` on Windows); element length specifiers (e.g.
 `%3Y`); and hanging '%' at the end of the format string."""
+    ),
+    examples=(
+        ScriptExample(
+            r'$datetime(\%Y)',
+            description=N_('Returns the current year. The result depends on the current date, so it is not checked.'),
+        ),
     ),
 )
 def func_datetime(parser, format=None):
@@ -1999,6 +2006,7 @@ def func_day(parser, date_to_parse, date_order='ymd'):
         """Returns `date` formatted using `format`.
 
 `format` uses Python `strftime` [format codes](https://strftime.org/). If `format` is missing or empty, `%Y-%m-%d` is used.
+In a script, each `%` of `format` must be escaped as `\\%`, otherwise it is read as the start of a variable (e.g. `\\%Y-\\%m-\\%d`).
 `date_order` tells Picard how to read the input date: `ymd` (default), `mdy`, or `dmy`.
 
 If the date or format is invalid, an empty string is returned.
@@ -2007,6 +2015,18 @@ portability of scripts across the different platforms. These codes include:
 remove zero-padding (e.g. `%-d` and `%-m` on Linux or macOS, and their
 equivalent `%#d` and `%#m` on Windows); element length specifiers (e.g.
 `%3Y`); and hanging '%' at the end of the format string."""
+    ),
+    examples=(
+        ScriptExample(
+            r'$dateformat(05/02/2020,\%Y-\%m-\%d,dmy)',
+            result='2020-02-05',
+            description=N_('The date is read as day, month, year.'),
+        ),
+        ScriptExample(
+            r'$dateformat(02-05-2020,\%d.\%m.\%Y,mdy)',
+            result='05.02.2020',
+            description=N_('The date is read as month, day, year.'),
+        ),
     ),
     since='2.7',
 )
