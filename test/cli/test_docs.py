@@ -23,7 +23,11 @@ HeadlessTagger (a QCoreApplication), and only one Qt application may exist per
 process, so it cannot run alongside the suite's QApplication.
 """
 
-from io import StringIO
+from io import (
+    BytesIO,
+    StringIO,
+    TextIOWrapper,
+)
 import json
 import os
 from types import SimpleNamespace
@@ -428,6 +432,43 @@ class DocsCliTest(PicardTestCase):
         self.assertTrue(result.stdout.startswith('# Script functions\n\n## `$sortmulti(multi[,separator])`\n'))
         self.assertIn('## `$unique(multi[,case_sensitive[,separator]])`', result.stdout)
         self.assertNotIn('$cleanmulti', result.stdout)
+
+    def test_show_json_fields(self):
+        result = _run_cli('docs', 'show', 'script-functions', '$mod', '-f', 'json', config_file=self.config_file)
+        self.assertEqual(0, result.returncode, result.stderr)
+        fields = json.loads(result.stdout)['entries'][0]['fields']
+        self.assertEqual(
+            [{'script': '$mod(34,20,6)', 'result': '2', 'description': fields['examples'][0]['description']}],
+            fields['examples'],
+        )
+        self.assertEqual([], fields['notes'])
+        self.assertIsNone(fields['since'])
+        self.assertTrue(fields['description'].startswith('Returns the remainder'))
+
+    def test_show_json_since(self):
+        result = _run_cli('docs', 'show', 'script-functions', '$swapprefix', '-f', 'json', config_file=self.config_file)
+        self.assertEqual(0, result.returncode, result.stderr)
+        entry = json.loads(result.stdout)['entries'][0]
+        self.assertEqual(
+            {'version': '1.3', 'comment': 'previously as a plugin since Picard 0.13'}, entry['fields']['since']
+        )
+        self.assertNotIn('Since Picard', entry['fields']['description'])
+        self.assertTrue(entry['body'].endswith('_Since Picard 1.3, previously as a plugin since Picard 0.13_'))
+
+    def test_show_machine_formats_are_utf8(self):
+        """json, markdown and html are written as UTF-8, even if the output uses another encoding"""
+        for output_format in ('json', 'markdown', 'html'):
+            if output_format == 'html' and markdown is None:
+                continue
+            with self.subTest(format=output_format):
+                raw = BytesIO()
+                stream = TextIOWrapper(raw, encoding='cp1252')
+                output = CliOutput(stdout=stream, stderr=StringIO(), color=False)
+                args = SimpleNamespace(topic='script-functions', names=['$mod'], format=output_format, output=None)
+                self.assertEqual(ExitCode.SUCCESS, cmd_show(args, output))
+                stream.flush()
+                # "…" is in the signature, and 0x85 in cp1252
+                self.assertIn('$mod(x,y,…)', raw.getvalue().decode('utf-8'))
 
     def test_show_script_variable(self):
         result = _run_cli('docs', 'show', 'script-variables', '%album%', '-f', 'markdown', config_file=self.config_file)

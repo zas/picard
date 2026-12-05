@@ -43,7 +43,7 @@ from inspect import (
     FullArgSpec,
     getfullargspec,
 )
-import re
+from typing import NamedTuple
 
 from picard.extension_points import (
     PLUGIN_MODULE_PREFIX,
@@ -92,6 +92,14 @@ class ScriptExample:
         """The script as it is evaluated."""
         return ''.join(self.script.splitlines())
 
+    def translated(self) -> dict[str, str | None]:
+        """Translated example, as separate fields."""
+        return {
+            'script': self.script,
+            'result': self.result,
+            'description': _(self.description) if self.description else None,
+        }
+
     def markdown(self) -> str:
         """Translated example, in Markdown."""
         parts = []
@@ -104,7 +112,47 @@ class ScriptExample:
         return '\n\n'.join(parts)
 
 
-_TRAILING_SINCE = re.compile(r'\n\n(_[^\n]+_)\Z')
+class Since(NamedTuple):
+    """Version of Picard which introduced a script function.
+
+    ``version`` is the Picard version, e.g. "3.1", or ``None`` if only a
+    ``comment`` is relevant. ``comment`` is an optional translatable text
+    completing the version, e.g. "previously as a plugin since Picard 0.13".
+    """
+
+    version: str | None = None
+    comment: str | None = None
+
+    def markdown(self) -> str:
+        """Translated text, in Markdown, e.g. "_Since Picard 3.1_"."""
+        parts = []
+        if self.version:
+            parts.append(_("Since Picard {version}").format(version=self.version))
+        if self.comment:
+            parts.append(_(self.comment))
+        return f'_{", ".join(parts)}_' if parts else ''
+
+    def translated(self) -> dict[str, str | None]:
+        """Version and translated comment, as separate fields."""
+        return {
+            'version': self.version,
+            'comment': _(self.comment) if self.comment else None,
+        }
+
+
+class FunctionDocumentation(NamedTuple):
+    """Translated documentation of a script function, split into its parts.
+
+    ``description`` is the documentation text, in Markdown, without ``footer``.
+    ``notes`` are shared explanations, in Markdown, to be shown after the first
+    paragraph of ``description``. ``examples`` follow the description and the
+    notes. ``since`` is shown last.
+    """
+
+    description: str
+    notes: tuple[str, ...]
+    examples: tuple[ScriptExample, ...]
+    since: Since | None
 
 
 class FunctionRegistryItem:
@@ -119,6 +167,7 @@ class FunctionRegistryItem:
         signature: str | None = None,
         notes: tuple[str, ...] = (),
         examples: tuple[ScriptExample, ...] = (),
+        since: str | Since | None = None,
     ) -> None:
         self.function = function
         self.eval_args = eval_args
@@ -129,6 +178,7 @@ class FunctionRegistryItem:
         self.signature = signature
         self.notes = notes
         self.examples = examples
+        self.since = Since(since) if isinstance(since, str) else since
         self.plugin_id = None
         if module and module.startswith(PLUGIN_MODULE_PREFIX):
             self.plugin_id = module[PLUGIN_MODULE_PREFIX_LEN:]
@@ -149,28 +199,31 @@ class FunctionRegistryItem:
         """Translated signature, as Markdown code, or an empty string."""
         return f'`{_(self.signature)}`' if self.signature else ''
 
+    def documentation_parts(self) -> FunctionDocumentation:
+        """Translated documentation, split into its parts."""
+        description = _(self.documentation) if self.documentation else ''
+        notes = tuple(_(note) for note in self.notes)
+        return FunctionDocumentation(description, notes, tuple(self.examples), self.since)
+
     def markdown_body(self) -> str:
         """Translated documentation, notes and examples, in Markdown, or an empty string.
 
         The notes are shared explanations, e.g. about the kind of an argument. They
         come as a paragraph following the first paragraph of the documentation.
-        The examples come last, but before a trailing italic line such as "_Since Picard x.y_".
+        The examples follow, and the version which introduced the function is last.
         """
-        documentation = _(self.documentation) if self.documentation else ''
-        if self.notes:
-            first, separator, rest = documentation.partition('\n\n')
-            notes = '\n\n'.join(_(note) for note in self.notes)
-            documentation = '\n\n'.join(part for part in (first, notes, rest) if part)
-        if not self.examples:
-            return documentation
-        since = ''
-        match = _TRAILING_SINCE.search(documentation)
-        if match:
-            since = match.group(1)
-            documentation = documentation[: match.start()]
-        title = _("Example:") if len(self.examples) == 1 else _("Examples:")
-        examples = '\n\n'.join(example.markdown() for example in self.examples)
-        return '\n\n'.join(part for part in (documentation, title, examples, since) if part)
+        parts = self.documentation_parts()
+        description = parts.description
+        if parts.notes:
+            first, separator, rest = description.partition('\n\n')
+            notes = '\n\n'.join(parts.notes)
+            description = '\n\n'.join(part for part in (first, notes, rest) if part)
+        examples = ''
+        if parts.examples:
+            title = _("Example:") if len(parts.examples) == 1 else _("Examples:")
+            examples = '\n\n'.join((title, *(example.markdown() for example in parts.examples)))
+        since = parts.since.markdown() if parts.since else ''
+        return '\n\n'.join(part for part in (description, examples, since) if part)
 
     def markdowndoc(self, postprocessor: Callable | None = None) -> str:
         ret = ''
@@ -199,6 +252,7 @@ def register_script_function(
     signature: str | None = None,
     notes: tuple[str, ...] = (),
     examples: tuple[ScriptExample, ...] = (),
+    since: str | Since | None = None,
 ) -> None:
     """Registers a script function. If ``name`` is ``None``,
     ``function.__name__`` will be used.
@@ -209,7 +263,8 @@ def register_script_function(
     If ``documentation`` is ``None``, ``function.__doc__`` will be used.
     ``notes`` are translatable paragraphs added to the documentation, they allow
     sharing the same explanation between functions.
-    ``examples`` are shown after the documentation and checked by the tests."""
+    ``examples`` are shown after the documentation and checked by the tests.
+    ``since`` is the Picard version which introduced the function, as a string or a ``Since``."""
 
     for example in examples:
         if not isinstance(example, ScriptExample):
@@ -255,6 +310,7 @@ def register_script_function(
                 signature=signature,
                 notes=notes,
                 examples=examples,
+                since=since,
             ),
         ),
     )
@@ -269,6 +325,7 @@ def script_function(
     signature: str | None = None,
     notes: tuple[str, ...] = (),
     examples: tuple[ScriptExample, ...] = (),
+    since: str | Since | None = None,
 ) -> Callable:
     """Decorator helper to register script functions
 
@@ -298,6 +355,7 @@ def script_function(
             signature=signature,
             notes=notes,
             examples=examples,
+            since=since,
         )
         return func
 

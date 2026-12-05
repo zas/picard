@@ -106,11 +106,12 @@ class ScriptFunctionDocumentationTest(PicardTestCase):
 
     @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
     def test_script_function_documentation_examples(self):
-        """examples follow the documentation, but come before the "Since" line"""
+        """examples follow the documentation, the "Since" line is last"""
 
         @script_function(
-            documentation='some doc\n\n_Since Picard 3.1_',
+            documentation='some doc',
             examples=(script_functions.ScriptExample('$somefunc()', result='x'),),
+            since='3.1',
         )
         def func_somefunc(parser):
             return "x"
@@ -133,6 +134,30 @@ class ScriptFunctionDocumentationTest(PicardTestCase):
         self.assertEqual(
             'other doc\n\nExamples:\n\nfirst\n\n    $otherfunc(1)\n    => "x"\n\n    $otherfunc(2)',
             functions['otherfunc'].markdown_body(),
+        )
+
+    @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
+    def test_script_function_documentation_parts(self):
+        """the documentation is available as separate parts"""
+
+        @script_function(
+            documentation='first\n\nsecond',
+            notes=('some note',),
+            since=script_functions.Since('3.1', 'some comment'),
+            examples=(script_functions.ScriptExample('$somefunc()', result='x', description='described'),),
+        )
+        def func_somefunc(parser):
+            return "x"
+
+        parts = dict(script_functions.ext_point_script_functions)['somefunc'].documentation_parts()
+        self.assertEqual('first\n\nsecond', parts.description)
+        self.assertEqual(('some note',), parts.notes)
+        self.assertEqual({'version': '3.1', 'comment': 'some comment'}, parts.since.translated())
+        self.assertEqual('_Since Picard 3.1, some comment_', parts.since.markdown())
+        self.assertEqual('_only a comment_', script_functions.Since(comment='only a comment').markdown())
+        self.assertEqual(
+            [{'script': '$somefunc()', 'result': 'x', 'description': 'described'}],
+            [example.translated() for example in parts.examples],
         )
 
     @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))

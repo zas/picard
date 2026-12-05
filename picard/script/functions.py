@@ -45,6 +45,7 @@ from picard.const.countries import RELEASE_COUNTRIES
 from picard.const.language_names import LANGUAGE_NAMES
 from picard.extension_points.script_functions import (
     ScriptExample,
+    Since,
     script_function,
 )
 from picard.i18n import (
@@ -342,9 +343,7 @@ def func_in(parser, text, needle):
     documentation=N_(
         """Returns true (1) if the multi-value `multi` contains an element that exactly matches `value`, otherwise returns an empty string.
 
-The comparison is case-sensitive.
-
-_Since Picard 1.0_"""
+The comparison is case-sensitive."""
     ),
     examples=(
         ScriptExample(
@@ -361,6 +360,7 @@ _Since Picard 1.0_"""
             description=N_('A literal value, with `|` as `separator`.'),
         ),
     ),
+    since='1.0',
 )
 def func_inmulti(parser, haystack, needle, separator=MULTI_VALUED_JOINER):
     """Searches for ``needle`` in ``haystack``, supporting a list variable for
@@ -403,9 +403,7 @@ If `group` is not given or is empty, returns the first capture group that matche
 If `group` is an integer, return the capture group in the position matching this integer.
 If `group` is a name, returns the named capture group with that name.
 
-If `pattern` is not a valid regular expression, if it does not match, or if the requested group does not exist, an empty string is returned.
-
-_`group` parameter added in Picard 3.0_"""
+If `pattern` is not a valid regular expression, if it does not match, or if the requested group does not exist, an empty string is returned."""
     ),
     examples=(
         ScriptExample(
@@ -433,6 +431,7 @@ _`group` parameter added in Picard 3.0_"""
             result='',
         ),
     ),
+    since=Since(comment=N_('`group` parameter added in Picard 3.0')),
 )
 def func_rsearch(parser, text, pattern, group=None):
     try:
@@ -527,10 +526,9 @@ def func_unset(parser, name):
         """Unsets the variable `name` and marks the tag for deletion.
 
 This is like `$unset(name)`, but it also tells Picard to remove the tag from the file when saving.
-For example, `$delete(genre)` removes the genre tag from the file.
-
-_Since Picard 2.1_"""
+For example, `$delete(genre)` removes the genre tag from the file."""
     ),
+    since='2.1',
 )
 def func_delete(parser, name):
     parser.context.delete(normalize_tagname(name))
@@ -563,9 +561,7 @@ def func_set(parser, name, value):
     documentation=N_(
         """Sets the variable `name` to `value` as a multi-value tag.
 
-The text in `value` is split using `separator` (or "; " if not given), so you can work on a multi-value as plain text and then store it back as separate values.
-
-_Since Picard 1.0_"""
+The text in `value` is split using `separator` (or "; " if not given), so you can work on a multi-value as plain text and then store it back as separate values."""
     ),
     examples=(
         ScriptExample(
@@ -573,6 +569,7 @@ _Since Picard 1.0_"""
             result='b',
         ),
     ),
+    since='1.0',
 )
 def func_setmulti(parser, name, value, separator=MULTI_VALUED_JOINER):
     return func_set(parser, name, value.split(separator) if value and separator else value)
@@ -602,9 +599,7 @@ def func_get(parser, name):
 Values that exist only in the file's original tags are ignored.
 
 This is useful when you need to know whether MusicBrainz (or a script) actually provided a value.
-If a file is matched to a track, `%name%` may still return a value from the file's existing tags even when MusicBrainz did not provide one.
-
-_Since Picard 3.0_"""
+If a file is matched to a track, `%name%` may still return a value from the file's existing tags even when MusicBrainz did not provide one."""
     ),
     examples=(
         ScriptExample(
@@ -615,6 +610,7 @@ _Since Picard 3.0_"""
             ),
         ),
     ),
+    since='3.0',
 )
 def func_get_new(parser, name):
     """Returns the variable from new (primary/track) metadata only."""
@@ -629,15 +625,14 @@ def func_get_new(parser, name):
 
 Values from MusicBrainz or from scripts are ignored.
 
-This is useful when you want to use the file's existing tag value, no matter what MusicBrainz provided.
-
-_Since Picard 3.0_"""
+This is useful when you want to use the file's existing tag value, no matter what MusicBrainz provided."""
     ),
     examples=(
         ScriptExample(
             '$set(original_artist,$get_original(artist))',
         ),
     ),
+    since='3.0',
 )
 def func_get_original(parser, name):
     """Returns the variable from original (file) metadata only."""
@@ -650,9 +645,7 @@ def func_get_original(parser, name):
     documentation=N_(
         """Copies the value of variable `old` to variable `new`.
 
-Unlike `$set(new,%old%)`, this keeps multi-value tags as separate values instead of flattening them into one string.
-
-_Since Picard 0.9_"""
+Unlike `$set(new,%old%)`, this keeps multi-value tags as separate values instead of flattening them into one string."""
     ),
     examples=(
         ScriptExample(
@@ -660,6 +653,7 @@ _Since Picard 0.9_"""
             result='2',
         ),
     ),
+    since='0.9',
 )
 def func_copy(parser, new, old):
     new = normalize_tagname(new)
@@ -677,9 +671,7 @@ def func_copy(parser, new, old):
 The values from `old` are added to the end of `new`, and duplicates are removed while keeping the original order.
 Like `$copy`, this keeps multi-value tags as separate values. Both `new` and `old` are handled as multi-value variables.
 
-If `keep_duplicates` is set to any non-empty value (including "0"), duplicates are kept.
-
-_Since Picard 1.0_"""
+If `keep_duplicates` is set to any non-empty value (including "0"), duplicates are kept."""
     ),
     examples=(
         ScriptExample(
@@ -692,6 +684,7 @@ _Since Picard 1.0_"""
             description=N_('Keep the duplicates.'),
         ),
     ),
+    since='1.0',
 )
 def func_copymerge(parser, new, old, keep_duplicates=False):
     new = normalize_tagname(new)
@@ -1073,10 +1066,9 @@ If `join` is not given, the performers are joined with ", ".
 You can use a regular expression in the form `/pattern/flags`. `flags` is optional.
 Currently the only supported flag is `i` (ignore case).
 
-For example, `$performer(/^guitars?$/i)` matches "guitar" or "Guitars", but not "bass guitar".
-
-_Since Picard 0.10_"""
+For example, `$performer(/^guitars?$/i)` matches "guitar" or "Guitars", but not "bass guitar"."""
     ),
+    since='0.10',
 )
 def func_performer(parser, pattern="", join=", "):
     values = []
@@ -1097,10 +1089,9 @@ def func_performer(parser, pattern="", join=", "):
     documentation=N_(
         """Returns the number of tracks in the release that are matched to files.
 
-**Only works in File Naming scripts.**
-
-_Since Picard 0.12_"""
+**Only works in File Naming scripts.**"""
     ),
+    since='0.12',
 )
 def func_matchedtracks(parser):
     # only works in file naming scripts, always returns zero in tagging scripts
@@ -1137,9 +1128,7 @@ def func_is_complete(parser):
         """Returns the first character of `text`, converted to upper case if it is a letter.
 
 If `text` is empty or its first character is not a letter, `nonalpha` is returned instead.
-If `nonalpha` is not given, "#" is used.
-
-_Since Picard 0.12_"""
+If `nonalpha` is not given, "#" is used."""
     ),
     examples=(
         ScriptExample(
@@ -1155,6 +1144,7 @@ _Since Picard 0.12_"""
             result='0',
         ),
     ),
+    since='0.12',
 )
 def func_firstalphachar(parser, text, nonalpha="#"):
     if not text:
@@ -1171,9 +1161,7 @@ def func_firstalphachar(parser, text, nonalpha="#"):
     documentation=N_(
         """Returns the first letter of each word in `text`.
 
-Only alphabetic characters are kept.
-
-_Since Picard 0.12_"""
+Only alphabetic characters are kept."""
     ),
     examples=(
         ScriptExample(
@@ -1181,6 +1169,7 @@ _Since Picard 0.12_"""
             result='ace',
         ),
     ),
+    since='0.12',
 )
 def func_initials(parser, text):
     return ''.join(a[:1] for a in text.split(" ") if a[:1].isalpha())
@@ -1193,9 +1182,7 @@ def func_initials(parser, text):
 
 If `length` is positive, the result is taken from the beginning of `text`.
 If `length` is negative, that many characters are removed from the end, and any cut-off word at the new end is also removed.
-If `length` is not a valid integer, an empty string is returned.
-
-_Since Picard 0.12_"""
+If `length` is not a valid integer, an empty string is returned."""
     ),
     examples=(
         ScriptExample(
@@ -1207,6 +1194,7 @@ _Since Picard 0.12_"""
             result='ab',
         ),
     ),
+    since='0.12',
 )
 def func_firstwords(parser, text, length):
     try:
@@ -1226,11 +1214,8 @@ def func_firstwords(parser, text, length):
 
 @script_function(
     signature=N_("$startswith(text,prefix)"),
-    documentation=N_(
-        """Returns true (1) if `text` starts with `prefix`. Otherwise returns an empty string.
-
-_Since Picard 1.4_"""
-    ),
+    documentation=N_("""Returns true (1) if `text` starts with `prefix`. Otherwise returns an empty string."""),
+    since='1.4',
 )
 def func_startswith(parser, text, prefix):
     if text.startswith(prefix):
@@ -1240,11 +1225,8 @@ def func_startswith(parser, text, prefix):
 
 @script_function(
     signature=N_("$endswith(text,suffix)"),
-    documentation=N_(
-        """Returns true (1) if `text` ends with `suffix`. Otherwise returns an empty string.
-
-_Since Picard 1.4_"""
-    ),
+    documentation=N_("""Returns true (1) if `text` ends with `suffix`. Otherwise returns an empty string."""),
+    since='1.4',
 )
 def func_endswith(parser, text, suffix):
     if text.endswith(suffix):
@@ -1259,9 +1241,7 @@ def func_endswith(parser, text, suffix):
 
 Any spaces at the end of the result are removed.
 If `length` is negative, that many characters are removed from the end instead.
-If `length` is not a valid integer, `text` is returned unchanged.
-
-_Since Picard 0.12_"""
+If `length` is not a valid integer, `text` is returned unchanged."""
     ),
     examples=(
         ScriptExample(
@@ -1273,6 +1253,7 @@ _Since Picard 0.12_"""
             result='ab',
         ),
     ),
+    since='0.12',
 )
 def func_truncate(parser, text, length):
     try:
@@ -1290,9 +1271,7 @@ def func_truncate(parser, text, length):
 If `text` starts with one of the listed prefixes followed by a space, that prefix is moved to the end (for example, "The Artist" becomes "Artist, The").
 Matching is case-sensitive.
 If no prefixes are given, "A" and "The" are used by default.
-Leading and trailing whitespace is removed from `text`.
-
-_Since Picard 1.3, previously as a plugin since Picard 0.13_"""
+Leading and trailing whitespace is removed from `text`."""
     ),
     examples=(
         ScriptExample(
@@ -1300,6 +1279,7 @@ _Since Picard 1.3, previously as a plugin since Picard 0.13_"""
             result='b, a',
         ),
     ),
+    since=Since('1.3', N_('previously as a plugin since Picard 0.13')),
 )
 def func_swapprefix(parser, text, *prefixes):
     # Inspired by the swapprefix plugin by Philipp Wolfer.
@@ -1318,9 +1298,7 @@ def func_swapprefix(parser, text, *prefixes):
 If `text` starts with one of the listed prefixes followed by a space, that prefix is removed.
 Matching is case-sensitive.
 If no prefixes are given, "A" and "The" are used by default.
-Leading and trailing whitespace is removed from `text`.
-
-_Since Picard 1.3_"""
+Leading and trailing whitespace is removed from `text`."""
     ),
     examples=(
         ScriptExample(
@@ -1328,6 +1306,7 @@ _Since Picard 1.3_"""
             result='b',
         ),
     ),
+    since='1.3',
 )
 def func_delprefix(parser, text, *prefixes):
     # Inspired by the swapprefix plugin by Philipp Wolfer.
@@ -1456,9 +1435,7 @@ def func_ne_any(parser, x, *args):
     documentation=N_(
         """Returns `text` with the first letter of every word capitalized.
 
-Other characters are left unchanged.
-
-_Since Picard 2.1_"""
+Other characters are left unchanged."""
     ),
     examples=(
         ScriptExample(
@@ -1469,6 +1446,7 @@ _Since Picard 2.1_"""
             '$set(album,$title(%album%))',
         ),
     ),
+    since='2.1',
 )
 def func_title(parser, text):
     return titlecase(text)
@@ -1476,10 +1454,9 @@ def func_title(parser, text):
 
 @script_function(
     documentation=N_(
-        """Returns true (1) if the file being processed is an audio file. Otherwise returns an empty string.
-
-_Since Picard 2.2_"""
+        """Returns true (1) if the file being processed is an audio file. Otherwise returns an empty string."""
     ),
+    since='2.2',
 )
 def func_is_audio(parser):
     if func_is_video(parser) == "1":
@@ -1490,10 +1467,9 @@ def func_is_audio(parser):
 
 @script_function(
     documentation=N_(
-        """Returns true (1) if the file being processed is a video file. Otherwise returns an empty string.
-
-_Since Picard 2.2_"""
+        """Returns true (1) if the file being processed is a video file. Otherwise returns an empty string."""
     ),
+    since='2.2',
 )
 def func_is_video(parser):
     if parser.context['~video'] and parser.context['~video'] != '0':
@@ -1510,9 +1486,7 @@ def func_is_video(parser):
 Positions start at 0. If `needle` is not found, an empty string is returned.
 If `needle` is empty, 0 is returned.
 
-Note: before Picard 2.3.2, this function returned "-1" when `needle` was not found.
-
-_Since Picard 2.3_"""
+Note: before Picard 2.3.2, this function returned "-1" when `needle` was not found."""
     ),
     examples=(
         ScriptExample(
@@ -1524,6 +1498,7 @@ _Since Picard 2.3_"""
             result='',
         ),
     ),
+    since='2.3',
 )
 def func_find(parser, haystack, needle):
     index = haystack.find(needle)
@@ -1905,10 +1880,9 @@ def func_countryname(parser, country_code, translate=""):
 
 If the code is not recognized, an empty string is returned.
 The returned name is in English. For example, `$languagename(fra)` returns `French`.
-If `translate` is not empty, the name is translated into Picard's current language.
-
-_Since Picard 3.1_"""
+If `translate` is not empty, the name is translated into Picard's current language."""
     ),
+    since='3.1',
 )
 def func_languagename(parser, language_code, translate=""):
     name = LANGUAGE_NAMES.get(language_code.strip().lower(), "")
@@ -1948,9 +1922,7 @@ def _split_date(date_to_parse, date_order="ymd"):
         """Returns the year part of `date`.
 
 `date_order` can be `ymd` (default), `mdy`, or `dmy`. The date is split on any non-digit characters.
-This function does not check whether the date is real. If no year is found, an empty string is returned.
-
-_Since Picard 2.7_"""
+This function does not check whether the date is real. If no year is found, an empty string is returned."""
     ),
     examples=(
         ScriptExample(
@@ -1958,6 +1930,7 @@ _Since Picard 2.7_"""
             result='2020',
         ),
     ),
+    since='2.7',
 )
 def func_year(parser, date_to_parse, date_order='ymd'):
     return _split_date(date_to_parse, date_order).year
@@ -1969,9 +1942,7 @@ def func_year(parser, date_to_parse, date_order='ymd'):
         """Returns the month part of `date`.
 
 `date_order` can be `ymd` (default), `mdy`, or `dmy`. The date is split on any non-digit characters.
-This function does not check whether the date is real. If no month is found, an empty string is returned.
-
-_Since Picard 2.7_"""
+This function does not check whether the date is real. If no month is found, an empty string is returned."""
     ),
     examples=(
         ScriptExample(
@@ -1979,6 +1950,7 @@ _Since Picard 2.7_"""
             result='02',
         ),
     ),
+    since='2.7',
 )
 def func_month(parser, date_to_parse, date_order='ymd'):
     return _split_date(date_to_parse, date_order).month
@@ -1990,9 +1962,7 @@ def func_month(parser, date_to_parse, date_order='ymd'):
         """Returns the day part of `date`.
 
 `date_order` can be `ymd` (default), `mdy`, or `dmy`. The date is split on any non-digit characters.
-This function does not check whether the date is real. If no day is found, an empty string is returned.
-
-_Since Picard 2.7_"""
+This function does not check whether the date is real. If no day is found, an empty string is returned."""
     ),
     examples=(
         ScriptExample(
@@ -2000,6 +1970,7 @@ _Since Picard 2.7_"""
             result='05',
         ),
     ),
+    since='2.7',
 )
 def func_day(parser, date_to_parse, date_order='ymd'):
     return _split_date(date_to_parse, date_order).day
@@ -2018,10 +1989,9 @@ Note: Platform-specific formatting codes should be avoided to help ensure the
 portability of scripts across the different platforms. These codes include:
 remove zero-padding (e.g. `%-d` and `%-m` on Linux or macOS, and their
 equivalent `%#d` and `%#m` on Windows); element length specifiers (e.g.
-`%3Y`); and hanging '%' at the end of the format string.
-
-_Since Picard 2.7_"""
+`%3Y`); and hanging '%' at the end of the format string."""
     ),
+    since='2.7',
 )
 def func_dateformat(parser, date_to_parse, date_format=None, date_order='ymd'):
     # Handle case where format evaluates to ''
@@ -2043,9 +2013,7 @@ def func_dateformat(parser, date_to_parse, date_format=None, date_order='ymd'):
     signature=N_("$is_multi(multi)"),
     notes=(NOTE_MULTI_NO_SEPARATOR,),
     documentation=N_(
-        """Returns true (1) if `multi` is a multi-value with more than one element. Otherwise returns an empty string.
-
-_Since Picard 2.7_"""
+        """Returns true (1) if `multi` is a multi-value with more than one element. Otherwise returns an empty string."""
     ),
     examples=(
         ScriptExample(
@@ -2057,6 +2025,7 @@ _Since Picard 2.7_"""
             result='',
         ),
     ),
+    since='2.7',
 )
 def func_is_multi(parser, multi):
     multi_value = MultiValue(parser, multi, MULTI_VALUED_JOINER)
@@ -2070,9 +2039,7 @@ def func_is_multi(parser, multi):
         """Removes all empty elements from the multi-value variable `name`.
 
 The variable is updated in place, and the function returns an empty string.
-If you want to keep the original variable unchanged, use `$removemulti`.
-
-_Since Picard 2.8_"""
+If you want to keep the original variable unchanged, use `$removemulti`."""
     ),
     examples=(
         ScriptExample(
@@ -2081,6 +2048,7 @@ _Since Picard 2.8_"""
             description=N_('Remove the empty element from `test`, which then has three elements.'),
         ),
     ),
+    since='2.8',
 )
 def func_cleanmulti(parser, multi):
     name = normalize_tagname(multi)
@@ -2130,9 +2098,7 @@ If `pattern` is missing or empty, empty elements are removed.
 The pattern can match anywhere in an element; use `^` and `$` to match the whole element.
 Use `(?i)` at the start of the pattern for case-insensitive matching.
 If `pattern` is not a valid regular expression, nothing is removed.
-The original variable is not changed.
-
-_Since Picard 3.1_"""
+The original variable is not changed."""
     ),
     examples=(
         ScriptExample(
@@ -2156,6 +2122,7 @@ _Since Picard 3.1_"""
             description=N_('A literal value, with `|` as `separator`.'),
         ),
     ),
+    since='3.1',
 )
 def func_removemulti(parser, multi, pattern=None, separator=MULTI_VALUED_JOINER):
     pattern = pattern.eval(parser) if pattern is not None else ''
@@ -2173,9 +2140,7 @@ def func_removemulti(parser, multi, pattern=None, separator=MULTI_VALUED_JOINER)
 The pattern can match anywhere in an element; use `^` and `$` to match the whole element.
 Use `(?i)` at the start of the pattern for case-insensitive matching.
 If `pattern` is empty or not a valid regular expression, everything is kept.
-The original variable is not changed.
-
-_Since Picard 3.1_"""
+The original variable is not changed."""
     ),
     examples=(
         ScriptExample(
@@ -2194,6 +2159,7 @@ _Since Picard 3.1_"""
             description=N_('A literal value, with `|` as `separator`.'),
         ),
     ),
+    since='3.1',
 )
 def func_keepmulti(parser, multi, pattern, separator=MULTI_VALUED_JOINER):
     return _filter_multi(parser, multi, pattern.eval(parser), separator, keep=True)
@@ -2258,9 +2224,7 @@ def _extract(_func, _type, *args):
 
 `type` is required, but you can leave it empty to use `auto`.
 You can pass two or more values. Multi-value arguments are expanded automatically.
-If the values cannot be compared using the requested numeric type, or if `type` is unknown, an empty string is returned.
-
-_Since Picard 2.9_"""
+If the values cannot be compared using the requested numeric type, or if `type` is unknown, an empty string is returned."""
     ),
     examples=(
         ScriptExample(
@@ -2272,6 +2236,7 @@ _Since Picard 2.9_"""
             result='10',
         ),
     ),
+    since='2.9',
 )
 def func_min(parser, _type, x, *args):
     return _extract(min, _type, x, *args)
@@ -2287,9 +2252,7 @@ def func_min(parser, _type, x, *args):
 
 `type` is required, but you can leave it empty to use `auto`.
 You can pass two or more values. Multi-value arguments are expanded automatically.
-If the values cannot be compared using the requested numeric type, or if `type` is unknown, an empty string is returned.
-
-_Since Picard 2.9_"""
+If the values cannot be compared using the requested numeric type, or if `type` is unknown, an empty string is returned."""
     ),
     examples=(
         ScriptExample(
@@ -2301,6 +2264,7 @@ _Since Picard 2.9_"""
             result='2',
         ),
     ),
+    since='2.9',
 )
 def func_max(parser, _type, x, *args):
     return _extract(max, _type, x, *args)

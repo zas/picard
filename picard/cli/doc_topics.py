@@ -30,7 +30,10 @@ from abc import (
     abstractmethod,
 )
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import (
+    dataclass,
+    field,
+)
 
 from picard.extension_points.script_functions import ext_point_script_functions
 from picard.i18n import gettext as _
@@ -53,6 +56,8 @@ class DocEntry:
         origin: Where the entry comes from, as shown to the user (for example
             "Plugin: my_plugin"), or an empty string for Picard itself.
         plugin_id: Identifier of the plugin providing the entry, if any.
+        fields: The documentation split into separate fields, for tools which
+            format it themselves. ``body`` is the same documentation, formatted.
     """
 
     name: str
@@ -61,6 +66,7 @@ class DocEntry:
     code_title: bool = False
     origin: str = ''
     plugin_id: str | None = None
+    fields: dict[str, object] = field(default_factory=dict)
 
 
 # Module of the script functions provided by Picard itself
@@ -156,9 +162,20 @@ class ScriptFunctionsTopic(DocTopic):
                 code_title=True,
                 origin=function_origin(functions[name]),
                 plugin_id=functions[name].plugin_id,
+                fields=self._function_fields(functions[name]),
             )
             for name in script_function_names(functions)
         ]
+
+    @staticmethod
+    def _function_fields(function) -> dict[str, object]:
+        parts = function.documentation_parts()
+        return {
+            'description': parts.description,
+            'notes': list(parts.notes),
+            'examples': [example.translated() for example in parts.examples],
+            'since': parts.since.translated() if parts.since else None,
+        }
 
 
 class ScriptVariablesTopic(DocTopic):
