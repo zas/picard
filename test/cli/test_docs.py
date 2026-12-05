@@ -296,6 +296,18 @@ class DocFormattersTest(PicardTestCase):
         # non-code titles are not styled as commands
         self.assertIn(output.d_name('Beta'), text)
 
+    def test_console_keeps_list_items_apart(self):
+        output, _stdout, _stderr = _make_output(color=False)
+        entries = [
+            DocEntry(
+                'x', 'X', 'Intro:\n\n- `a`: first\n- `b`: a second item which is long enough to be wrapped\n\nEnd.'
+            )
+        ]
+        text = render_console(self.topic, entries, output, width=30)
+        self.assertEqual(
+            'X\n\nIntro:\n\n- `a`: first\n- `b`: a second item which is\n  long enough to be wrapped\n\nEnd.\n', text
+        )
+
     def test_console_reflows_paragraphs(self):
         output, _stdout, _stderr = _make_output(color=False)
         body = (
