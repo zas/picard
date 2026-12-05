@@ -154,12 +154,14 @@ class ScriptFunctionDocumentationTest(PicardTestCase):
 
         html = dict(script_functions.ext_point_script_functions)['somefunc'].htmldoc()
         self.assertEqual(
-            '<p><code>$somefunc(a)</code></p>\n<p>some doc</p>\n'
-            '<p>Examples:</p>\n'
-            '<p>described</p>\n'
-            '<pre><code>$somefunc(&lt;a&gt;)</code>\n<code class="result">→ "x &amp; y"</code></pre>\n'
-            '<pre><code>$somefunc(b)</code></pre>\n'
-            '<p><em>Since Picard 3.1</em></p>',
+            '<p><code>$somefunc(a)</code></p>\n'
+            '<p>some doc</p>\n'
+            '<div class="examples">\n<p>Examples:</p>\n'
+            '<div class="example">\n<div class="description"><p>described</p></div>\n'
+            '<pre><code class="script">$somefunc(&lt;a&gt;)</code>\n<code class="result">→ "x &amp; y"</code></pre>\n</div>\n'
+            '<div class="example">\n<pre><code class="script">$somefunc(b)</code></pre>\n</div>\n'
+            '</div>\n'
+            '<div class="since">\n<p><em>Since Picard 3.1</em></p>\n</div>',
             html,
         )
 

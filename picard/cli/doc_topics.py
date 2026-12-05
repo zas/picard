@@ -56,6 +56,7 @@ class DocEntry:
         origin: Where the entry comes from, as shown to the user (for example
             "Plugin: my_plugin"), or an empty string for Picard itself.
         plugin_id: Identifier of the plugin providing the entry, if any.
+        html: The documentation as HTML, if it is not rendered from ``body``.
         fields: The documentation split into separate fields, for tools which
             format it themselves. ``body`` is the same documentation, formatted.
     """
@@ -66,6 +67,7 @@ class DocEntry:
     code_title: bool = False
     origin: str = ''
     plugin_id: str | None = None
+    html: str | None = None
     fields: dict[str, object] = field(default_factory=dict)
 
 
@@ -162,6 +164,7 @@ class ScriptFunctionsTopic(DocTopic):
                 code_title=True,
                 origin=function_origin(functions[name]),
                 plugin_id=functions[name].plugin_id,
+                html=functions[name].html_body(),
                 fields=self._function_fields(functions[name]),
             )
             for name in script_function_names(functions)

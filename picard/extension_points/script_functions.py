@@ -114,11 +114,11 @@ class ScriptExample:
 
     def html(self) -> str:
         """Translated example, in HTML. The result has its own class, to style it."""
-        code = f'<code>{escape(self.script, quote=False)}</code>'
+        code = f'<code class="script">{escape(self.script, quote=False)}</code>'
         if self.result is not None:
             code += f'\n<code class="result">→ "{escape(self.result, quote=False)}"</code>'
-        description = markdown(_(self.description)) + '\n' if self.description and markdown else ''
-        return f'{description}<pre>{code}</pre>'
+        description = f'<div class="description">{markdown(_(self.description))}</div>\n' if self.description else ''
+        return f'<div class="example">\n{description}<pre>{code}</pre>\n</div>'
 
 
 class Since(NamedTuple):
@@ -248,19 +248,26 @@ class FunctionRegistryItem:
         ret += self.markdown_body()
         return self._postprocess(ret.strip(), postprocessor)
 
+    def html_body(self) -> str:
+        """Same as `markdown_body()`, in HTML, or an empty string without the markdown module.
+
+        The examples are not rendered from Markdown, to let the results be styled.
+        """
+        if markdown is None:
+            return ''
+        parts = self.documentation_parts()
+        html = markdown(self._text_markdown(parts))
+        if parts.examples:
+            examples = '\n'.join(example.html() for example in parts.examples)
+            html += f'\n<div class="examples">\n<p>{_examples_title(parts)}</p>\n{examples}\n</div>'
+        if parts.since:
+            html += f'\n<div class="since">\n{markdown(parts.since.markdown())}\n</div>'
+        return html.strip()
+
     def htmldoc(self, postprocessor: Callable | None = None) -> str:
         ret = ''
         if markdown is not None:
-            # The examples are not rendered from Markdown, to style their results
-            parts = self.documentation_parts()
-            text = self._text_markdown(parts)
-            if self.signature:
-                text = f'{self.markdown_title()}\n\n{text}'
-            ret = markdown(text.strip())
-            if parts.examples:
-                ret += f'\n<p>{_examples_title(parts)}</p>\n' + '\n'.join(example.html() for example in parts.examples)
-            if parts.since:
-                ret += '\n' + markdown(parts.since.markdown())
+            ret = '\n'.join(part for part in (markdown(self.markdown_title()), self.html_body()) if part)
         return self._postprocess(ret, postprocessor)
 
 
