@@ -862,6 +862,16 @@ def func_mul(parser, x, y, *args):
 
 Can be used with two or more arguments."""
     ),
+    examples=(
+        ScriptExample(
+            '$or(,0)',
+            result='1',
+        ),
+        ScriptExample(
+            '$or(,)',
+            result='',
+        ),
+    ),
 )
 def func_or(parser, x, y, *args):
     if _compute_logic(any, x, y, *args):
@@ -877,6 +887,16 @@ def func_or(parser, x, y, *args):
 
 Can be used with two or more arguments."""
     ),
+    examples=(
+        ScriptExample(
+            '$and(a,0)',
+            result='1',
+        ),
+        ScriptExample(
+            '$and(a,)',
+            result='',
+        ),
+    ),
 )
 def func_and(parser, x, y, *args):
     if _compute_logic(all, x, y, *args):
@@ -888,6 +908,18 @@ def func_and(parser, x, y, *args):
 @script_function(
     signature=N_("$not(x)"),
     documentation=N_("Returns true (1) if `x` is empty. Otherwise returns an empty string."),
+    examples=(
+        ScriptExample(
+            '$not(0)',
+            result='',
+            description=N_('Only an empty value is false: `0` is not empty.'),
+        ),
+        ScriptExample(
+            '$not(%a%)',
+            result='1',
+            description=N_('A variable which is not set is empty.'),
+        ),
+    ),
 )
 def func_not(parser, x):
     if not x:
