@@ -105,6 +105,37 @@ class ScriptFunctionDocumentationTest(PicardTestCase):
         self.assertEqual(nosignature.markdowndoc(), 'only doc')
 
     @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
+    def test_script_function_documentation_examples(self):
+        """examples follow the documentation, but come before the "Since" line"""
+
+        @script_function(
+            documentation='some doc\n\n_Since Picard 3.1_',
+            examples=(script_functions.ScriptExample('$somefunc()', result='x'),),
+        )
+        def func_somefunc(parser):
+            return "x"
+
+        @script_function(
+            documentation='other doc',
+            examples=(
+                script_functions.ScriptExample('$otherfunc(1)', result='x', description='first'),
+                script_functions.ScriptExample('$otherfunc(2)'),
+            ),
+        )
+        def func_otherfunc(parser):
+            return "x"
+
+        functions = dict(script_functions.ext_point_script_functions)
+        self.assertEqual(
+            'some doc\n\nExample:\n\n    $somefunc()\n    => "x"\n\n_Since Picard 3.1_',
+            functions['somefunc'].markdown_body(),
+        )
+        self.assertEqual(
+            'other doc\n\nExamples:\n\nfirst\n\n    $otherfunc(1)\n    => "x"\n\n    $otherfunc(2)',
+            functions['otherfunc'].markdown_body(),
+        )
+
+    @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
     def test_script_function_documentation_notes(self):
         """notes are paragraphs following the first paragraph of the documentation"""
 

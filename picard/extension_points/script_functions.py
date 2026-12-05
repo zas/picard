@@ -35,10 +35,15 @@
 
 from collections import namedtuple
 from collections.abc import Callable
+from dataclasses import (
+    dataclass,
+    field,
+)
 from inspect import (
     FullArgSpec,
     getfullargspec,
 )
+import re
 
 from picard.extension_points import (
     PLUGIN_MODULE_PREFIX,
@@ -59,6 +64,49 @@ except ImportError:
 Bound = namedtuple('Bound', ['lower', 'upper'])
 
 
+@dataclass(frozen=True, slots=True)
+class ScriptExample:
+    """Example of use of a script function, which can be verified by the tests.
+
+    ``script`` is the example as it is shown to the user. It can span several lines,
+    typically to set up variables first. The lines are joined without any separator
+    before the script is evaluated, so only the output of the last function counts.
+
+    ``result`` is the expected output of the script. If it is ``None`` the result
+    is not shown and not verified (e.g. it depends on the current time or on a file),
+    the script is only expected to run without error.
+
+    ``description`` is an optional translatable text shown before the example.
+    The script and its result are never translated.
+
+    Only ``script`` can be given as a positional argument, so fields can be added
+    later without breaking existing code.
+    """
+
+    script: str
+    result: str | None = field(default=None, kw_only=True)
+    description: str | None = field(default=None, kw_only=True)
+
+    @property
+    def source(self) -> str:
+        """The script as it is evaluated."""
+        return ''.join(self.script.splitlines())
+
+    def markdown(self) -> str:
+        """Translated example, in Markdown."""
+        parts = []
+        if self.description:
+            parts.append(_(self.description))
+        lines = self.script.splitlines()
+        if self.result is not None:
+            lines.append(f'=> "{self.result}"')
+        parts.append('\n'.join(f'    {line}' for line in lines))
+        return '\n\n'.join(parts)
+
+
+_TRAILING_SINCE = re.compile(r'\n\n(_[^\n]+_)\Z')
+
+
 class FunctionRegistryItem:
     def __init__(
         self,
@@ -70,6 +118,7 @@ class FunctionRegistryItem:
         module: str | None = None,
         signature: str | None = None,
         notes: tuple[str, ...] = (),
+        examples: tuple[ScriptExample, ...] = (),
     ) -> None:
         self.function = function
         self.eval_args = eval_args
@@ -79,6 +128,7 @@ class FunctionRegistryItem:
         self.module = module
         self.signature = signature
         self.notes = notes
+        self.examples = examples
         self.plugin_id = None
         if module and module.startswith(PLUGIN_MODULE_PREFIX):
             self.plugin_id = module[PLUGIN_MODULE_PREFIX_LEN:]
@@ -100,17 +150,27 @@ class FunctionRegistryItem:
         return f'`{_(self.signature)}`' if self.signature else ''
 
     def markdown_body(self) -> str:
-        """Translated documentation and notes, in Markdown, or an empty string.
+        """Translated documentation, notes and examples, in Markdown, or an empty string.
 
         The notes are shared explanations, e.g. about the kind of an argument. They
         come as a paragraph following the first paragraph of the documentation.
+        The examples come last, but before a trailing italic line such as "_Since Picard x.y_".
         """
         documentation = _(self.documentation) if self.documentation else ''
-        if not self.notes:
+        if self.notes:
+            first, separator, rest = documentation.partition('\n\n')
+            notes = '\n\n'.join(_(note) for note in self.notes)
+            documentation = '\n\n'.join(part for part in (first, notes, rest) if part)
+        if not self.examples:
             return documentation
-        first, separator, rest = documentation.partition('\n\n')
-        notes = '\n\n'.join(_(note) for note in self.notes)
-        return '\n\n'.join(part for part in (first, notes, rest) if part)
+        since = ''
+        match = _TRAILING_SINCE.search(documentation)
+        if match:
+            since = match.group(1)
+            documentation = documentation[: match.start()]
+        title = _("Example:") if len(self.examples) == 1 else _("Examples:")
+        examples = '\n\n'.join(example.markdown() for example in self.examples)
+        return '\n\n'.join(part for part in (documentation, title, examples, since) if part)
 
     def markdowndoc(self, postprocessor: Callable | None = None) -> str:
         ret = ''
@@ -138,6 +198,7 @@ def register_script_function(
     documentation: str | None = None,
     signature: str | None = None,
     notes: tuple[str, ...] = (),
+    examples: tuple[ScriptExample, ...] = (),
 ) -> None:
     """Registers a script function. If ``name`` is ``None``,
     ``function.__name__`` will be used.
@@ -147,7 +208,12 @@ def register_script_function(
     function will not be verified.
     If ``documentation`` is ``None``, ``function.__doc__`` will be used.
     ``notes`` are translatable paragraphs added to the documentation, they allow
-    sharing the same explanation between functions."""
+    sharing the same explanation between functions.
+    ``examples`` are shown after the documentation and checked by the tests."""
+
+    for example in examples:
+        if not isinstance(example, ScriptExample):
+            raise TypeError(f"Script function examples must be ScriptExample instances, not {example!r}")
 
     argspec = getfullargspec(function)
 
@@ -188,6 +254,7 @@ def register_script_function(
                 module=function.__module__,
                 signature=signature,
                 notes=notes,
+                examples=examples,
             ),
         ),
     )
@@ -201,6 +268,7 @@ def script_function(
     documentation: str | None = None,
     signature: str | None = None,
     notes: tuple[str, ...] = (),
+    examples: tuple[ScriptExample, ...] = (),
 ) -> Callable:
     """Decorator helper to register script functions
 
@@ -229,6 +297,7 @@ def script_function(
             documentation=documentation,
             signature=signature,
             notes=notes,
+            examples=examples,
         )
         return func
 
