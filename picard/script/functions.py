@@ -546,6 +546,13 @@ If `value` is empty, the variable is unset (same as `$unset(name)`).
 To create a variable that can be used in file naming but will not be written as a tag, start its name with an underscore.
 For example, `%something%` creates a "something" tag, but `%_something%` does not."""
     ),
+    examples=(
+        ScriptExample(
+            '$set(a,x)\n$set(a,)\n$len(%a%)',
+            result='0',
+            description=N_('An empty value unsets the variable.'),
+        ),
+    ),
 )
 def func_set(parser, name, value):
     if value:
@@ -583,6 +590,13 @@ def func_setmulti(parser, name, value, separator=MULTI_VALUED_JOINER):
 
 If `name` does not exist, an empty string is returned.
 If `name` contains another variable (for example `%other%`), that variable's value is used as the name to look up."""
+    ),
+    examples=(
+        ScriptExample(
+            '$set(a,b)\n$set(b,c)\n$get(%a%)',
+            result='c',
+            description=N_('`%a%` is `b`, so this returns the value of the variable `b`.'),
+        ),
     ),
 )
 def func_get(parser, name):
