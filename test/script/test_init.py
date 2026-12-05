@@ -136,6 +136,33 @@ class ScriptFunctionDocumentationTest(PicardTestCase):
             functions['otherfunc'].markdown_body(),
         )
 
+    @unittest.skipUnless(script_functions.markdown, "markdown module missing")
+    @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
+    def test_script_function_htmldoc_examples(self):
+        """in HTML, the examples are not rendered from Markdown: the result has its own class"""
+
+        @script_function(
+            documentation='some doc',
+            examples=(
+                script_functions.ScriptExample('$somefunc(<a>)', result='x & y', description='described'),
+                script_functions.ScriptExample('$somefunc(b)'),
+            ),
+            since='3.1',
+        )
+        def func_somefunc(parser, a):
+            return "x"
+
+        html = dict(script_functions.ext_point_script_functions)['somefunc'].htmldoc()
+        self.assertEqual(
+            '<p><code>$somefunc(a)</code></p>\n<p>some doc</p>\n'
+            '<p>Examples:</p>\n'
+            '<p>described</p>\n'
+            '<pre><code>$somefunc(&lt;a&gt;)</code>\n<code class="result">→ "x &amp; y"</code></pre>\n'
+            '<pre><code>$somefunc(b)</code></pre>\n'
+            '<p><em>Since Picard 3.1</em></p>',
+            html,
+        )
+
     @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
     def test_script_function_documentation_parts(self):
         """the documentation is available as separate parts"""

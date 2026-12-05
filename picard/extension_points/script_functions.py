@@ -39,6 +39,7 @@ from dataclasses import (
     dataclass,
     field,
 )
+from html import escape
 from inspect import (
     FullArgSpec,
     getfullargspec,
@@ -111,6 +112,14 @@ class ScriptExample:
         parts.append('\n'.join(f'    {line}' for line in lines))
         return '\n\n'.join(parts)
 
+    def html(self) -> str:
+        """Translated example, in HTML. The result has its own class, to style it."""
+        code = f'<code>{escape(self.script, quote=False)}</code>'
+        if self.result is not None:
+            code += f'\n<code class="result">→ "{escape(self.result, quote=False)}"</code>'
+        description = markdown(_(self.description)) + '\n' if self.description and markdown else ''
+        return f'{description}<pre>{code}</pre>'
+
 
 class Since(NamedTuple):
     """Version of Picard which introduced a script function.
@@ -153,6 +162,10 @@ class FunctionDocumentation(NamedTuple):
     notes: tuple[str, ...]
     examples: tuple[ScriptExample, ...]
     since: Since | None
+
+
+def _examples_title(parts: FunctionDocumentation) -> str:
+    return _("Example:") if len(parts.examples) == 1 else _("Examples:")
 
 
 class FunctionRegistryItem:
@@ -213,17 +226,20 @@ class FunctionRegistryItem:
         The examples follow, and the version which introduced the function is last.
         """
         parts = self.documentation_parts()
+        examples = ''
+        if parts.examples:
+            examples = '\n\n'.join((_examples_title(parts), *(example.markdown() for example in parts.examples)))
+        since = parts.since.markdown() if parts.since else ''
+        return '\n\n'.join(part for part in (self._text_markdown(parts), examples, since) if part)
+
+    @staticmethod
+    def _text_markdown(parts: 'FunctionDocumentation') -> str:
+        """Description and notes, in Markdown. The notes follow the first paragraph."""
         description = parts.description
         if parts.notes:
             first, separator, rest = description.partition('\n\n')
-            notes = '\n\n'.join(parts.notes)
-            description = '\n\n'.join(part for part in (first, notes, rest) if part)
-        examples = ''
-        if parts.examples:
-            title = _("Example:") if len(parts.examples) == 1 else _("Examples:")
-            examples = '\n\n'.join((title, *(example.markdown() for example in parts.examples)))
-        since = parts.since.markdown() if parts.since else ''
-        return '\n\n'.join(part for part in (description, examples, since) if part)
+            description = '\n\n'.join(part for part in (first, '\n\n'.join(parts.notes), rest) if part)
+        return description
 
     def markdowndoc(self, postprocessor: Callable | None = None) -> str:
         ret = ''
@@ -233,10 +249,18 @@ class FunctionRegistryItem:
         return self._postprocess(ret.strip(), postprocessor)
 
     def htmldoc(self, postprocessor: Callable | None = None) -> str:
+        ret = ''
         if markdown is not None:
-            ret = markdown(self.markdowndoc())
-        else:
-            ret = ''
+            # The examples are not rendered from Markdown, to style their results
+            parts = self.documentation_parts()
+            text = self._text_markdown(parts)
+            if self.signature:
+                text = f'{self.markdown_title()}\n\n{text}'
+            ret = markdown(text.strip())
+            if parts.examples:
+                ret += f'\n<p>{_examples_title(parts)}</p>\n' + '\n'.join(example.html() for example in parts.examples)
+            if parts.since:
+                ret += '\n' + markdown(parts.since.markdown())
         return self._postprocess(ret, postprocessor)
 
 
