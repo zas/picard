@@ -1990,6 +1990,16 @@ def func_unique(parser, multi, case_sensitive="", separator=MULTI_VALUED_JOINER)
 If the code is not recognized, an empty string is returned.
 If `translate` is not empty, the name is translated into Picard's current language."""
     ),
+    examples=(
+        ScriptExample(
+            '$countryname(fr)',
+            result='France',
+        ),
+        ScriptExample(
+            '$countryname(xx)',
+            result='',
+        ),
+    ),
 )
 def func_countryname(parser, country_code, translate=""):
     name = RELEASE_COUNTRIES.get(country_code.strip().upper(), "")
@@ -2004,8 +2014,18 @@ def func_countryname(parser, country_code, translate=""):
         """Returns the language name for the given three-letter ISO 639-3 language code. The code is not case-sensitive.
 
 If the code is not recognized, an empty string is returned.
-The returned name is in English. For example, `$languagename(fra)` returns `French`.
+The returned name is in English.
 If `translate` is not empty, the name is translated into Picard's current language."""
+    ),
+    examples=(
+        ScriptExample(
+            '$languagename(fra)',
+            result='French',
+        ),
+        ScriptExample(
+            '$languagename(xxx)',
+            result='',
+        ),
     ),
     since='3.1',
 )
