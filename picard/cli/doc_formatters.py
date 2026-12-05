@@ -159,7 +159,8 @@ def _render_paragraph(lines: list[str], output: CliOutput, width: int) -> list[s
     text = ' '.join(line.strip() for line in lines)
     emphasis = _EMPHASIS_LINE_RE.match(text)
     if emphasis and output.color:
-        return [output.dim(emphasis['text'])]
+        # Not dimmed, as the code blocks are
+        return [output.italic(emphasis['text'])]
     return [_render_inline(line, output) for line in _wrap(text, width)]
 
 
