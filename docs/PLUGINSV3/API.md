@@ -1133,11 +1133,14 @@ Called when an album is removed.
 
 ### Script Functions
 
-#### `register_script_function(function, name=None, eval_args=True, check_argcount=True, documentation=None)`
+#### `register_script_function(function, name=None, eval_args=True, check_argcount=True, documentation=None, signature=None, examples=())`
 
 Register a custom tagger script function.
 
 ```python
+from picard.plugin3.api import ScriptExample
+
+
 def my_script_func(parser, arg1, arg2):
     """Custom script function."""
     return f"{arg1}-{arg2}"
@@ -1149,6 +1152,7 @@ def enable(api):
         name="my_func",  # Optional: defaults to function name
         documentation="Combines two arguments with a dash",
         signature="$my_func(arg1,arg2)",
+        examples=(ScriptExample("$my_func(a,b)", result="a-b"),),
     )
 ```
 
@@ -1160,6 +1164,15 @@ def enable(api):
 - `eval_args`: Whether to evaluate arguments (default: True)
 - `check_argcount`: Whether to check argument count (default: True)
 - `documentation`: Help text for the function
+- `signature`: Signature shown in the documentation (e.g. `$my_func(arg1,arg2)`)
+- `examples`: Optional sequence of `ScriptExample(script, *, result=None, description=None)`,
+  imported from `picard.plugin3.api`, shown after the documentation:
+  - `script`: the example script. Several lines are joined (without separator) before evaluation.
+  - `result`: the expected output of the script, shown after it. Use `None` to show no result.
+  - `description`: optional text shown before the example.
+
+  `script` and `result` are never translated. `description` is shown as is: pass it already translated,
+  for example with `api.tr()`.
 
 ---
 

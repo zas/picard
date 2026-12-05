@@ -38,6 +38,7 @@ from picard.plugin3.api_impl import (
     PluginApi,
     PluginLogger,
     ProviderOptions,
+    ScriptExample,
     Track,
     t_,
 )
@@ -73,6 +74,7 @@ __all__ = [
     'PluginLogger',
     'ProcessingImage',
     'ProviderOptions',
+    'ScriptExample',
     'ScriptParser',
     'Track',
     'Version',

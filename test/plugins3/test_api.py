@@ -48,8 +48,11 @@ from picard.config import (
     TextOption,
     get_config,
 )
+from picard.extension_points import script_functions
+from picard.plugin import ExtensionPoint
 from picard.plugin3.api import (
     PluginApi,
+    ScriptExample,
     Version as ApiVersion,
 )
 from picard.version import Version
@@ -695,7 +698,39 @@ class TestPluginApi(PicardTestCase):
             api.register_script_function(
                 dummy_func, name='test', eval_args=False, documentation="doc", signature="$test"
             )
-            mock.assert_called_once_with(dummy_func, 'test', False, True, "doc", "$test")
+            mock.assert_called_once_with(dummy_func, 'test', False, True, "doc", "$test", examples=())
+
+    def test_register_script_function_examples(self):
+        """Test that the examples of a script function are registered and documented."""
+        api = self._create_api()
+
+        def func_plugin_dash(parser, a, b):
+            return f"{a}-{b}"
+
+        example = ScriptExample("$plugin_dash(a,b)", result="a-b", description="Join two values.")
+        with patch(
+            'picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script')
+        ):
+            api.register_script_function(func_plugin_dash, name='plugin_dash', documentation="doc", examples=[example])
+            item = dict(script_functions.ext_point_script_functions)['plugin_dash']
+            self.assertEqual((example,), item.examples)
+            self.assertEqual(
+                'doc\n\nExample:\n\nJoin two values.\n\n    $plugin_dash(a,b)\n    => "a-b"', item.markdown_body()
+            )
+
+    def test_register_script_function_invalid_example(self):
+        """Test that examples which are not ScriptExample are rejected at registration."""
+        api = self._create_api()
+
+        def func_plugin_dash(parser, a, b):
+            return f"{a}-{b}"
+
+        with patch(
+            'picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script')
+        ):
+            with self.assertRaises(TypeError):
+                api.register_script_function(func_plugin_dash, examples=[('$plugin_dash(a,b)', 'a-b')])
+            self.assertEqual([], list(script_functions.ext_point_script_functions))
 
     def test_register_actions(self):
         """Test action registration methods."""
