@@ -539,12 +539,32 @@ class DocsCliTest(PicardTestCase):
 
     def test_show_markdown(self):
         result = _run_cli(
-            'docs', 'show', 'script-functions', '$sortmulti', 'unique', '-f', 'markdown', config_file=self.config_file
+            'docs',
+            'show',
+            'script-functions',
+            '-n',
+            '$sortmulti',
+            '-n',
+            'unique',
+            '-f',
+            'markdown',
+            config_file=self.config_file,
         )
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertTrue(result.stdout.startswith('# Script functions\n\n## `$sortmulti(multi[,separator])`\n'))
         self.assertIn('## `$unique(multi[,case_sensitive[,separator]])`', result.stdout)
         self.assertNotIn('$cleanmulti', result.stdout)
+
+    def test_options_in_any_order(self):
+        for args in (
+            ('-f', 'json', '-c', 'loop', '-n', '$while'),
+            ('-n', '$while', '-c', 'loop', '-f', 'json'),
+            ('-c', 'loop', '-f', 'json', '-n', 'while'),
+        ):
+            with self.subTest(args=args):
+                result = _run_cli('docs', 'show', 'script-functions', *args, config_file=self.config_file)
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertEqual(['while'], [entry['name'] for entry in json.loads(result.stdout)['entries']])
 
     def test_list_category(self):
         result = _run_cli('docs', 'list', 'script-functions', '-c', 'loop', config_file=self.config_file)
@@ -557,7 +577,7 @@ class DocsCliTest(PicardTestCase):
         self.assertIn('invalid choice', result.stderr)
 
     def test_show_json_fields(self):
-        result = _run_cli('docs', 'show', 'script-functions', '$mod', '-f', 'json', config_file=self.config_file)
+        result = _run_cli('docs', 'show', 'script-functions', '-n', '$mod', '-f', 'json', config_file=self.config_file)
         self.assertEqual(0, result.returncode, result.stderr)
         fields = json.loads(result.stdout)['entries'][0]['fields']
         self.assertEqual(
@@ -570,7 +590,9 @@ class DocsCliTest(PicardTestCase):
         self.assertTrue(fields['description'].startswith('Returns the remainder'))
 
     def test_show_json_since(self):
-        result = _run_cli('docs', 'show', 'script-functions', '$swapprefix', '-f', 'json', config_file=self.config_file)
+        result = _run_cli(
+            'docs', 'show', 'script-functions', '-n', '$swapprefix', '-f', 'json', config_file=self.config_file
+        )
         self.assertEqual(0, result.returncode, result.stderr)
         entry = json.loads(result.stdout)['entries'][0]
         self.assertEqual(
@@ -598,18 +620,20 @@ class DocsCliTest(PicardTestCase):
 
     @unittest.skipUnless(markdown, "markdown module missing")
     def test_show_html_example_classes(self):
-        result = _run_cli('docs', 'show', 'script-functions', '$mod', '-f', 'html', config_file=self.config_file)
+        result = _run_cli('docs', 'show', 'script-functions', '-n', '$mod', '-f', 'html', config_file=self.config_file)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertIn('<pre><code class="script">$mod(34,20,6)</code>', result.stdout)
         self.assertIn('<code class="result">→ "2"</code>', result.stdout)
         self.assertIn('<div class="category">\n<p><em>Category: Mathematical</em></p>\n</div>', result.stdout)
 
     def test_show_script_variable(self):
-        result = _run_cli('docs', 'show', 'script-variables', '%album%', '-f', 'markdown', config_file=self.config_file)
+        result = _run_cli(
+            'docs', 'show', 'script-variables', '-n', '%album%', '-f', 'markdown', config_file=self.config_file
+        )
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual('# Script variables\n\n## `%album%`\n\nThe title of the release.\n', result.stdout)
 
     def test_show_unknown_function(self):
-        result = _run_cli('docs', 'show', 'script-functions', 'nosuchfunction', config_file=self.config_file)
+        result = _run_cli('docs', 'show', 'script-functions', '-n', 'nosuchfunction', config_file=self.config_file)
         self.assertEqual(ExitCode.NOT_FOUND, result.returncode)
         self.assertIn('nosuchfunction', result.stderr)

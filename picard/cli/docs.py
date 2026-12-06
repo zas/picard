@@ -23,7 +23,7 @@ several formats.
 
 Usage:
     picard-cli docs list [TOPIC]
-    picard-cli docs show TOPIC [NAME ...] [-f console|markdown|html|json] [-o FILE]
+    picard-cli docs show TOPIC [-n NAME]... [-c CATEGORY]... [-f console|markdown|html|json] [-o FILE]
 """
 
 from argparse import ArgumentParser
@@ -51,8 +51,9 @@ class DocsSubcommand(Subcommand):
             examples=(
                 'docs list',
                 'docs show script-functions',
-                'docs show script-functions sortmulti unique',
-                'docs show script-variables album artist',
+                'docs show script-functions -n sortmulti -n unique',
+                'docs show script-functions -c loop',
+                'docs show script-variables -n album -n artist',
                 'docs show script-functions -f markdown -o functions.md',
             ),
         )
@@ -89,10 +90,12 @@ class DocsSubcommand(Subcommand):
             help="documentation topic (%s)" % ', '.join(topic_names),
         )
         p_show.add_argument(
-            'names',
-            nargs='*',
+            '-n',
+            '--name',
+            dest='names',
+            action='append',
             metavar='NAME',
-            help="only show these entries (default: all)",
+            help="only show this entry, can be repeated (default: all)",
         )
         p_show.add_argument(
             '-f',
@@ -124,7 +127,7 @@ def _select(topic, args, output):
     if categories and not topic.categories():
         output.error(f"The {topic.name} topic has no categories")
         return None
-    return topic.select(getattr(args, 'names', ()), categories)
+    return topic.select(getattr(args, 'names', None) or (), categories)
 
 
 def cmd_list(args, output):
