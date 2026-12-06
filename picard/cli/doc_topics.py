@@ -178,6 +178,7 @@ class ScriptFunctionsTopic(DocTopic):
             'notes': list(parts.notes),
             'examples': [example.translated() for example in parts.examples],
             'since': parts.since.translated() if parts.since else None,
+            'category': {'id': function.category_or_default.id, 'title': function.category_or_default.title},
         }
 
 

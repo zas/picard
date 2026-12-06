@@ -53,6 +53,7 @@ from picard.plugin import ExtensionPoint
 from picard.plugin3.api import (
     PluginApi,
     ScriptExample,
+    ScriptFunctionCategory,
     Version as ApiVersion,
 )
 from picard.version import Version
@@ -698,7 +699,7 @@ class TestPluginApi(PicardTestCase):
             api.register_script_function(
                 dummy_func, name='test', eval_args=False, documentation="doc", signature="$test"
             )
-            mock.assert_called_once_with(dummy_func, 'test', False, True, "doc", "$test", examples=())
+            mock.assert_called_once_with(dummy_func, 'test', False, True, "doc", "$test", examples=(), category=None)
 
     def test_register_script_function_examples(self):
         """Test that the examples of a script function are registered and documented."""
@@ -717,6 +718,28 @@ class TestPluginApi(PicardTestCase):
             self.assertEqual(
                 'doc\n\nExample:\n\nJoin two values.\n\n    $plugin_dash(a,b)\n    => "a-b"', item.markdown_body()
             )
+
+    def test_register_script_function_category(self):
+        """Test the optional category of a script function, and the one of functions without."""
+        api = self._create_api()
+
+        def func_plugin_dash(parser, a, b):
+            return f"{a}-{b}"
+
+        def func_plugin_other(parser):
+            return ""
+
+        with patch(
+            'picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script')
+        ):
+            api.register_script_function(func_plugin_dash, name='plugin_dash', category=ScriptFunctionCategory.TEXT)
+            api.register_script_function(func_plugin_other, name='plugin_other')
+            functions = dict(script_functions.ext_point_script_functions)
+            self.assertEqual(ScriptFunctionCategory.TEXT, functions['plugin_dash'].category_or_default)
+            self.assertIsNone(functions['plugin_other'].category)
+            self.assertEqual(ScriptFunctionCategory.MISCELLANEOUS, functions['plugin_other'].category_or_default)
+            with self.assertRaises(TypeError):
+                api.register_script_function(func_plugin_dash, name='bad', category='text')
 
     def test_register_script_function_invalid_example(self):
         """Test that examples which are not ScriptExample are rejected at registration."""

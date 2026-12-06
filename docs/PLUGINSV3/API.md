@@ -1133,12 +1133,15 @@ Called when an album is removed.
 
 ### Script Functions
 
-#### `register_script_function(function, name=None, eval_args=True, check_argcount=True, documentation=None, signature=None, examples=())`
+#### `register_script_function(function, name=None, eval_args=True, check_argcount=True, documentation=None, signature=None, examples=(), category=None)`
 
 Register a custom tagger script function.
 
 ```python
-from picard.plugin3.api import ScriptExample
+from picard.plugin3.api import (
+    ScriptExample,
+    ScriptFunctionCategory,
+)
 
 
 def my_script_func(parser, arg1, arg2):
@@ -1153,6 +1156,7 @@ def enable(api):
         documentation="Combines two arguments with a dash",
         signature="$my_func(arg1,arg2)",
         examples=(ScriptExample("$my_func(a,b)", result="a-b"),),
+        category=ScriptFunctionCategory.TEXT,
     )
 ```
 
@@ -1173,6 +1177,9 @@ def enable(api):
 
   `script` and `result` are never translated. `description` is shown as is: pass it already translated,
   for example with `api.tr()`.
+- `category`: Optional `ScriptFunctionCategory` (imported from `picard.plugin3.api`) used to group the documentation:
+  `ASSIGNMENT`, `TEXT`, `MULTI_VALUE`, `MATHEMATICAL`, `CONDITIONAL`, `INFORMATION`, `LOOP` or `MISCELLANEOUS`.
+  Functions without a category are shown as "Miscellaneous".
 
 ---
 

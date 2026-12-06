@@ -39,6 +39,7 @@ from dataclasses import (
     dataclass,
     field,
 )
+from enum import Enum
 from html import escape
 from inspect import (
     FullArgSpec,
@@ -50,7 +51,10 @@ from picard.extension_points import (
     PLUGIN_MODULE_PREFIX,
     PLUGIN_MODULE_PREFIX_LEN,
 )
-from picard.i18n import gettext as _
+from picard.i18n import (
+    N_,
+    gettext as _,
+)
 from picard.plugin import ExtensionPoint
 
 
@@ -63,6 +67,30 @@ except ImportError:
 
 
 Bound = namedtuple('Bound', ['lower', 'upper'])
+
+
+class ScriptFunctionCategory(Enum):
+    """Category of a script function, as in the documentation.
+
+    ``id`` is a stable identifier, ``title`` is the translated name.
+    """
+
+    ASSIGNMENT = 'assignment', N_("Assignment")
+    TEXT = 'text', N_("Text")
+    MULTI_VALUE = 'multi-value', N_("Multi-Value")
+    MATHEMATICAL = 'mathematical', N_("Mathematical")
+    CONDITIONAL = 'conditional', N_("Conditional")
+    INFORMATION = 'information', N_("Information")
+    LOOP = 'loop', N_("Loop")
+    MISCELLANEOUS = 'miscellaneous', N_("Miscellaneous")
+
+    def __init__(self, id: str, title: str) -> None:
+        self.id = id
+        self._title = title
+
+    @property
+    def title(self) -> str:
+        return _(self._title)
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,6 +209,7 @@ class FunctionRegistryItem:
         notes: tuple[str, ...] = (),
         examples: tuple[ScriptExample, ...] = (),
         since: str | Since | None = None,
+        category: ScriptFunctionCategory | None = None,
     ) -> None:
         self.function = function
         self.eval_args = eval_args
@@ -191,6 +220,7 @@ class FunctionRegistryItem:
         self.signature = signature
         self.notes = notes
         self.examples = examples
+        self.category = category
         self.since = Since(since) if isinstance(since, str) else since
         self.plugin_id = None
         if module and module.startswith(PLUGIN_MODULE_PREFIX):
@@ -217,6 +247,11 @@ class FunctionRegistryItem:
         description = _(self.documentation) if self.documentation else ''
         notes = tuple(_(note) for note in self.notes)
         return FunctionDocumentation(description, notes, tuple(self.examples), self.since)
+
+    @property
+    def category_or_default(self) -> ScriptFunctionCategory:
+        """The category of the function, "Miscellaneous" if it has none (e.g. plugins)."""
+        return self.category or ScriptFunctionCategory.MISCELLANEOUS
 
     def markdown_body(self) -> str:
         """Translated documentation, notes and examples, in Markdown, or an empty string.
@@ -284,6 +319,7 @@ def register_script_function(
     notes: tuple[str, ...] = (),
     examples: tuple[ScriptExample, ...] = (),
     since: str | Since | None = None,
+    category: ScriptFunctionCategory | None = None,
 ) -> None:
     """Registers a script function. If ``name`` is ``None``,
     ``function.__name__`` will be used.
@@ -295,8 +331,11 @@ def register_script_function(
     ``notes`` are translatable paragraphs added to the documentation, they allow
     sharing the same explanation between functions.
     ``examples`` are shown after the documentation and checked by the tests.
-    ``since`` is the Picard version which introduced the function, as a string or a ``Since``."""
+    ``since`` is the Picard version which introduced the function, as a string or a ``Since``.
+    ``category`` is the optional ``ScriptFunctionCategory`` of the function."""
 
+    if category is not None and not isinstance(category, ScriptFunctionCategory):
+        raise TypeError(f"Script function category must be a ScriptFunctionCategory, not {category!r}")
     for example in examples:
         if not isinstance(example, ScriptExample):
             raise TypeError(f"Script function examples must be ScriptExample instances, not {example!r}")
@@ -342,6 +381,7 @@ def register_script_function(
                 notes=notes,
                 examples=examples,
                 since=since,
+                category=category,
             ),
         ),
     )
@@ -357,6 +397,7 @@ def script_function(
     notes: tuple[str, ...] = (),
     examples: tuple[ScriptExample, ...] = (),
     since: str | Since | None = None,
+    category: ScriptFunctionCategory | None = None,
 ) -> Callable:
     """Decorator helper to register script functions
 
@@ -387,6 +428,7 @@ def script_function(
             notes=notes,
             examples=examples,
             since=since,
+            category=category,
         )
         return func
 

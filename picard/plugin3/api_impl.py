@@ -108,6 +108,7 @@ from picard.extension_points.options_pages import register_options_page
 from picard.extension_points.plugin_tools_menu import register_tools_menu_action
 from picard.extension_points.script_functions import (
     ScriptExample,
+    ScriptFunctionCategory,
     register_script_function,
 )
 from picard.extension_points.script_variables import (
@@ -1437,6 +1438,7 @@ class PluginApi:
         documentation: str | None = None,
         signature: str | None = None,
         examples: Iterable[ScriptExample] = (),
+        category: ScriptFunctionCategory | None = None,
     ) -> None:
         """Register a custom tagger script function.
 
@@ -1469,6 +1471,9 @@ class PluginApi:
                 text shown before the example. Neither ``script`` nor
                 ``result`` are translated, and ``description`` is shown as is,
                 so pass it already translated (e.g. with ``api.tr()``).
+            category: Optional ``ScriptFunctionCategory`` of the function, used to
+                group the documentation. Functions without a category are shown
+                as "Miscellaneous".
 
         Example:
             def my_script_func(parser, arg1, arg2):
@@ -1486,7 +1491,14 @@ class PluginApi:
             # Usage in scripts: $my_func(value1,value2)
         """
         return register_script_function(
-            function, name, eval_args, check_argcount, documentation, signature, examples=tuple(examples)
+            function,
+            name,
+            eval_args,
+            check_argcount,
+            documentation,
+            signature,
+            examples=tuple(examples),
+            category=category,
         )
 
     def register_script_variable(

@@ -25,6 +25,7 @@ from test.picardtestcase import PicardTestCase
 
 from picard.extension_points.script_functions import (
     ScriptExample,
+    ScriptFunctionCategory,
     ext_point_script_functions,
 )
 from picard.metadata import Metadata
@@ -145,6 +146,21 @@ class FunctionArgumentNamingTest(PicardTestCase):
             if not {'name', 'multi', 'new', 'old'}.intersection(self._arguments(item.signature)):
                 with self.subTest(function=name):
                     self.assertEqual(item.notes, ())
+
+
+class FunctionCategoryTest(PicardTestCase):
+    def test_all_core_functions_have_a_category(self):
+        for name, item in sorted(
+            (name, item) for name, item in ext_point_script_functions if item.module == CORE_MODULE
+        ):
+            with self.subTest(function=name):
+                self.assertIsInstance(item.category, ScriptFunctionCategory)
+
+    def test_categories_have_unique_ids_and_titles(self):
+        self.assertEqual(len(ScriptFunctionCategory), len({category.id for category in ScriptFunctionCategory}))
+        self.assertEqual(len(ScriptFunctionCategory), len({category.title for category in ScriptFunctionCategory}))
+        self.assertEqual('Multi-Value', ScriptFunctionCategory.MULTI_VALUE.title)
+        self.assertEqual('multi-value', ScriptFunctionCategory.MULTI_VALUE.id)
 
 
 class FunctionExamplesTest(PicardTestCase):

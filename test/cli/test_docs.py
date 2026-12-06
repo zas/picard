@@ -474,6 +474,7 @@ class DocsCliTest(PicardTestCase):
         )
         self.assertEqual([], fields['notes'])
         self.assertIsNone(fields['since'])
+        self.assertEqual({'id': 'mathematical', 'title': 'Mathematical'}, fields['category'])
         self.assertTrue(fields['description'].startswith('Returns the remainder'))
 
     def test_show_json_since(self):
