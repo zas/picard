@@ -322,6 +322,7 @@ An empty or missing separator, or missing `search`/`replace`, returns `multi` un
             description=N_('A literal value, with `|` as `separator`.'),
         ),
     ),
+    since='2.6.1',
 )
 def func_replacemulti(parser, multi, search, replace, separator=MULTI_VALUED_JOINER):
     if not multi or not search or replace is None or not separator:
@@ -1715,6 +1716,7 @@ If `start` or `end` is missing, empty, or not a valid integer, that end of the r
             result='ef',
         ),
     ),
+    since='2.3',
 )
 def func_substr(parser, text, start_index, end_index=None):
     try:
@@ -1754,6 +1756,7 @@ If `index` is missing, empty, not a valid integer, or out of range, an empty str
             description=N_('A literal value, with `|` as `separator`.'),
         ),
     ),
+    since='2.3',
 )
 def func_getmulti(parser, multi, item_index, separator=MULTI_VALUED_JOINER):
     if not item_index:
@@ -1789,6 +1792,7 @@ This function always returns an empty string."""
             description=N_('A literal value, with `|` as `separator`.'),
         ),
     ),
+    since='2.3',
 )
 def func_foreach(parser, multi, loop_code, separator=MULTI_VALUED_JOINER):
     multi_value = MultiValue(parser, multi, separator)
@@ -1818,6 +1822,7 @@ This function always returns an empty string."""
             result='3',
         ),
     ),
+    since='2.3',
 )
 def func_while(parser, condition, loop_code):
     if condition and loop_code:
@@ -1854,6 +1859,7 @@ Empty elements are kept."""
             description=N_('A literal value, with `|` as `separator`.'),
         ),
     ),
+    since='2.3',
 )
 def func_map(parser, multi, loop_code, separator=MULTI_VALUED_JOINER):
     multi_value = MultiValue(parser, multi, separator)
@@ -1884,6 +1890,7 @@ def func_map(parser, multi, loop_code, separator=MULTI_VALUED_JOINER):
             description=N_('A literal value, with `|` as `separator`.'),
         ),
     ),
+    since='2.3',
 )
 def func_join(parser, multi, join_phrase, separator=MULTI_VALUED_JOINER):
     join_phrase = str(join_phrase.eval(parser))
@@ -1920,6 +1927,7 @@ The following examples return all the artists in `%artists%` except the first
             description=N_('A literal value, with `|` as `separator`.'),
         ),
     ),
+    since='2.3',
 )
 def func_slice(parser, multi, start_index, end_index=None, separator=MULTI_VALUED_JOINER):
     try:
@@ -1956,6 +1964,7 @@ equivalent `%#d` and `%#m` on Windows); element length specifiers (e.g.
             description=N_('Returns the current year. The result depends on the current date, so it is not checked.'),
         ),
     ),
+    since='2.3',
 )
 def func_datetime(parser, format=None):
     # Handle case where format evaluates to ''
@@ -1987,6 +1996,7 @@ def func_datetime(parser, format=None):
             description=N_('A literal value, with `|` as `separator`.'),
         ),
     ),
+    since='2.3.1',
 )
 def func_sortmulti(parser, multi, separator=MULTI_VALUED_JOINER):
     multi_value = MultiValue(parser, multi, separator)
@@ -2014,6 +2024,7 @@ This can be used with `$sortmulti` to sort in descending order."""
             description=N_('A literal value, with `|` as `separator`.'),
         ),
     ),
+    since='2.3.1',
 )
 def func_reversemulti(parser, multi, separator=MULTI_VALUED_JOINER):
     multi_value = MultiValue(parser, multi, separator)
@@ -2048,6 +2059,7 @@ When ignoring case, if values differ only by case, the last one seen is kept."""
             description=N_('A literal value, with `|` as `separator`.'),
         ),
     ),
+    since='2.6.1',
 )
 def func_unique(parser, multi, case_sensitive="", separator=MULTI_VALUED_JOINER):
     multi_value = MultiValue(parser, multi, separator)
@@ -2075,6 +2087,7 @@ If `translate` is not empty, the name is translated into Picard's current langua
             result='',
         ),
     ),
+    since='2.7',
 )
 def func_countryname(parser, country_code, translate=""):
     name = RELEASE_COUNTRIES.get(country_code.strip().upper(), "")
