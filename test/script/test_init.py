@@ -49,6 +49,7 @@ from picard.script import (
     get_file_naming_script_presets,
     script_function_documentation,
     script_function_documentation_all,
+    script_function_names,
 )
 
 
@@ -281,6 +282,37 @@ class ScriptFunctionDocumentationTest(PicardTestCase):
 
         docall = script_function_documentation_all()
         self.assertEqual(docall, '`$somefunc1()`\n\nsomedoc1\n`$somefunc2()`\n\nsomedoc2')
+
+    @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))
+    def test_script_function_category(self):
+        """the category is shown first if the function has one, and functions without are "Miscellaneous"""
+
+        text = script_functions.ScriptFunctionCategory.TEXT
+        misc = script_functions.ScriptFunctionCategory.MISCELLANEOUS
+
+        @script_function(documentation='doc a', category=text)
+        def func_a(parser):
+            return ""
+
+        @script_function(documentation='doc b', category=text)
+        def func_b(parser):
+            return ""
+
+        @script_function(documentation='doc c')
+        def func_c(parser):
+            return ""
+
+        self.assertEqual(
+            '_Category: Text_\n\ndoc a', dict(script_functions.ext_point_script_functions)['a'].markdown_body()
+        )
+        self.assertEqual('doc c', dict(script_functions.ext_point_script_functions)['c'].markdown_body())
+        self.assertEqual(['a', 'b', 'c'], list(script_function_names()))
+        self.assertEqual(['a', 'b'], list(script_function_names(category=text)))
+        self.assertEqual(['c'], list(script_function_names(category=misc)))
+        self.assertEqual(
+            '`$a()`\n\n_Category: Text_\n\ndoc a\n`$b()`\n\n_Category: Text_\n\ndoc b',
+            script_function_documentation_all(category=text),
+        )
 
     @unittest.skipUnless(markdown, "markdown module missing")
     @patch('picard.extension_points.script_functions.ext_point_script_functions', ExtensionPoint(label='test_script'))

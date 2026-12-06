@@ -61,7 +61,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 code {{ font-family: monospace; }}
 section.entry {{ margin-bottom: 2em; }}
 code.result {{ color: #008b8b; }}
-.origin, .since {{ color: gray; }}
+.origin, .category, .since {{ color: gray; }}
 </style>
 </head>
 <body>

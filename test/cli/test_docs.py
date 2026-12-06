@@ -508,6 +508,7 @@ class DocsCliTest(PicardTestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertIn('<pre><code class="script">$mod(34,20,6)</code>', result.stdout)
         self.assertIn('<code class="result">→ "2"</code>', result.stdout)
+        self.assertIn('<div class="category">\n<p><em>Category: Mathematical</em></p>\n</div>', result.stdout)
 
     def test_show_script_variable(self):
         result = _run_cli('docs', 'show', 'script-variables', '%album%', '-f', 'markdown', config_file=self.config_file)

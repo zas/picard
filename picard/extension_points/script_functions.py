@@ -258,14 +258,22 @@ class FunctionRegistryItem:
 
         The notes are shared explanations, e.g. about the kind of an argument. They
         come as a paragraph following the first paragraph of the documentation.
-        The examples follow, and the version which introduced the function is last.
+        The category comes first, then the examples follow, and the version which
+        introduced the function is last.
         """
         parts = self.documentation_parts()
         examples = ''
         if parts.examples:
             examples = '\n\n'.join((_examples_title(parts), *(example.markdown() for example in parts.examples)))
         since = parts.since.markdown() if parts.since else ''
-        return '\n\n'.join(part for part in (self._text_markdown(parts), examples, since) if part)
+        category = self._category_markdown()
+        return '\n\n'.join(part for part in (category, self._text_markdown(parts), examples, since) if part)
+
+    def _category_markdown(self) -> str:
+        """Translated category, in Markdown, e.g. "_Category: Text_", or an empty string if there is none."""
+        if self.category is None:
+            return ''
+        return '_' + _("Category: {category}").format(category=self.category.title) + '_'
 
     @staticmethod
     def _text_markdown(parts: 'FunctionDocumentation') -> str:
@@ -292,6 +300,8 @@ class FunctionRegistryItem:
             return ''
         parts = self.documentation_parts()
         html = markdown(self._text_markdown(parts))
+        if self.category is not None:
+            html = f'<div class="category">\n{markdown(self._category_markdown())}\n</div>\n' + html
         if parts.examples:
             examples = '\n'.join(example.html() for example in parts.examples)
             html += f'\n<div class="examples">\n<p>{_examples_title(parts)}</p>\n{examples}\n</div>'
