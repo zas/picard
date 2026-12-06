@@ -61,7 +61,10 @@ from picard.cli.docs import (
     cmd_show,
 )
 from picard.cli.output import CliOutput
-from picard.extension_points.script_functions import FunctionRegistryItem
+from picard.extension_points.script_functions import (
+    FunctionRegistryItem,
+    ScriptFunctionCategory,
+)
 from picard.tags.tagvar import TagVar
 
 
@@ -82,13 +85,25 @@ class FakeTopic(DocTopic):
         ]
 
 
+class CategoryTopic(FakeTopic):
+    def categories(self):
+        return [('first', 'First'), ('second', 'Second')]
+
+    def entries(self):
+        return [
+            DocEntry('alpha', 'Alpha', 'A.', category='first'),
+            DocEntry('beta', 'Beta', 'B.', category='second'),
+            DocEntry('gamma', 'Gamma', 'C.', category='first'),
+        ]
+
+
 def _make_output(color=False):
     stdout = StringIO()
     stderr = StringIO()
     return CliOutput(stdout=stdout, stderr=stderr, color=color), stdout, stderr
 
 
-def _function_item(name, signature, documentation, module='picard.script.functions'):
+def _function_item(name, signature, documentation, module='picard.script.functions', category=None):
     return FunctionRegistryItem(
         lambda parser: '',
         True,
@@ -97,6 +112,7 @@ def _function_item(name, signature, documentation, module='picard.script.functio
         name=name,
         module=module,
         signature=signature,
+        category=category,
     )
 
 
@@ -113,6 +129,21 @@ class DocTopicTest(PicardTestCase):
         with self.assertRaises(DocNotFoundError) as cm:
             FakeTopic().select(['alpha', 'zeta', 'gamma'])
         self.assertEqual(('gamma', 'zeta'), cm.exception.names)
+
+    def test_select_by_category(self):
+        topic = CategoryTopic()
+        self.assertEqual(['alpha', 'gamma'], [entry.name for entry in topic.select(categories=['first'])])
+        self.assertEqual(
+            ['alpha', 'beta', 'gamma'], [entry.name for entry in topic.select(categories=['first', 'second'])]
+        )
+        self.assertEqual([], FakeTopic().categories())
+
+    def test_select_names_in_categories(self):
+        topic = CategoryTopic()
+        self.assertEqual(['gamma'], [entry.name for entry in topic.select(['gamma'], ['first'])])
+        with self.assertRaises(DocNotFoundError) as cm:
+            topic.select(['alpha', 'beta'], ['first'])
+        self.assertEqual(('beta',), cm.exception.names)
 
     def test_registry_names_are_unique_and_found(self):
         names = [topic.name for topic in DOC_TOPICS]
@@ -159,6 +190,20 @@ class ScriptFunctionsTopicTest(PicardTestCase):
         )
         # Same as the script editor: the module is shown if there is no plugin
         self.assertEqual(('some.module', None), (entries['frommodule'].origin, entries['frommodule'].plugin_id))
+
+    def test_categories_and_entry_category(self):
+        self.assertEqual(('assignment', 'Assignment'), self.topic.categories()[0])
+        self.assertEqual(8, len(self.topic.categories()))
+        items = [
+            ('loopfn', _function_item('loopfn', '$loopfn()', 'Loops.', category=ScriptFunctionCategory.LOOP)),
+            ('other', _function_item('other', '$other()', 'No category.')),
+        ]
+        with patch('picard.cli.doc_topics.ext_point_script_functions', items):
+            entries = {entry.name: entry for entry in self.topic.entries()}
+            # a function without category is "miscellaneous"
+            self.assertEqual(('loop', 'miscellaneous'), (entries['loopfn'].category, entries['other'].category))
+            self.assertEqual(['loopfn'], [entry.name for entry in self.topic.select(categories=['loop'])])
+            self.assertEqual(['other'], [entry.name for entry in self.topic.select(categories=['miscellaneous'])])
 
     def test_select_accepts_leading_dollar(self):
         entries = self.topic.select(['$zed', 'alpha'])
@@ -377,7 +422,7 @@ class DocsCommandTest(PicardTestCase):
 
     @staticmethod
     def _args(**kwargs):
-        defaults = {'topic': 'fake', 'names': [], 'format': 'markdown', 'output': None, 'yes': False}
+        defaults = {'topic': 'fake', 'names': [], 'category': None, 'format': 'markdown', 'output': None, 'yes': False}
         return SimpleNamespace(**{**defaults, **kwargs})
 
     def test_list_topics(self):
@@ -443,6 +488,43 @@ class DocsCommandTest(PicardTestCase):
         self.assertIn('Cannot write file', stderr.getvalue())
 
 
+def _category_args(**kwargs):
+    defaults = {'topic': 'script-functions', 'names': [], 'category': None, 'format': 'markdown', 'output': None}
+    return SimpleNamespace(**{**defaults, **kwargs})
+
+
+class DocsCommandCategoryTest(PicardTestCase):
+    """The handlers with the real topics, selecting entries by category."""
+
+    def test_list_by_category(self):
+        output, stdout, _stderr = _make_output()
+        self.assertEqual(
+            ExitCode.SUCCESS, cmd_list(_category_args(topic='script-functions', category=['loop']), output)
+        )
+        self.assertEqual('foreach\nwhile\n', stdout.getvalue())
+
+    def test_show_by_category(self):
+        output, stdout, _stderr = _make_output()
+        args = _category_args(topic='script-functions', category=['loop'], names=['$while'])
+        self.assertEqual(ExitCode.SUCCESS, cmd_show(args, output))
+        self.assertIn('## `$while(condition,code)`', stdout.getvalue())
+        self.assertNotIn('$foreach', stdout.getvalue())
+
+    def test_show_name_not_in_category(self):
+        output, _stdout, stderr = _make_output()
+        args = _category_args(topic='script-functions', category=['loop'], names=['$mod'])
+        self.assertEqual(ExitCode.NOT_FOUND, cmd_show(args, output))
+        self.assertIn('mod', stderr.getvalue())
+
+    def test_category_of_topic_without_categories(self):
+        for handler in (cmd_list, cmd_show):
+            with self.subTest(handler=handler.__name__):
+                output, _stdout, stderr = _make_output()
+                args = _category_args(topic='script-variables', category=['text'])
+                self.assertEqual(ExitCode.ERROR, handler(args, output))
+                self.assertIn('no categories', stderr.getvalue())
+
+
 class DocsCliTest(PicardTestCase):
     def setUp(self):
         super().setUp()
@@ -463,6 +545,16 @@ class DocsCliTest(PicardTestCase):
         self.assertTrue(result.stdout.startswith('# Script functions\n\n## `$sortmulti(multi[,separator])`\n'))
         self.assertIn('## `$unique(multi[,case_sensitive[,separator]])`', result.stdout)
         self.assertNotIn('$cleanmulti', result.stdout)
+
+    def test_list_category(self):
+        result = _run_cli('docs', 'list', 'script-functions', '-c', 'loop', config_file=self.config_file)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual('foreach\nwhile\n', result.stdout)
+
+    def test_unknown_category(self):
+        result = _run_cli('docs', 'list', 'script-functions', '-c', 'bogus', config_file=self.config_file)
+        self.assertEqual(2, result.returncode)
+        self.assertIn('invalid choice', result.stderr)
 
     def test_show_json_fields(self):
         result = _run_cli('docs', 'show', 'script-functions', '$mod', '-f', 'json', config_file=self.config_file)
@@ -496,7 +588,9 @@ class DocsCliTest(PicardTestCase):
                 raw = BytesIO()
                 stream = TextIOWrapper(raw, encoding='cp1252')
                 output = CliOutput(stdout=stream, stderr=StringIO(), color=False)
-                args = SimpleNamespace(topic='script-functions', names=['$mod'], format=output_format, output=None)
+                args = SimpleNamespace(
+                    topic='script-functions', names=['$mod'], category=None, format=output_format, output=None
+                )
                 self.assertEqual(ExitCode.SUCCESS, cmd_show(args, output))
                 stream.flush()
                 # "…" is in the signature, and 0x85 in cp1252

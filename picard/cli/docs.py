@@ -77,6 +77,7 @@ class DocsSubcommand(Subcommand):
             metavar='TOPIC',
             help="list the entries of this topic (topics: %s)" % ', '.join(topic_names),
         )
+        _add_category_option(p_list, 'only list the entries of this category')
         p_list.set_defaults(run_command=_run_docs, handler=cmd_list)
 
         # --- show ---
@@ -100,8 +101,30 @@ class DocsSubcommand(Subcommand):
             default='console',
             help="output format (default: console)",
         )
+        _add_category_option(p_show, 'only show the entries of this category')
         p_show.add_argument('-o', '--output', metavar='FILE', help="output file (default: stdout)")
         p_show.set_defaults(run_command=_run_docs, handler=cmd_show)
+
+
+def _add_category_option(parser: ArgumentParser, help: str) -> None:
+    categories = [category for topic in DOC_TOPICS for category, _title in topic.categories()]
+    parser.add_argument(
+        '-c',
+        '--category',
+        action='append',
+        choices=categories,
+        metavar='CATEGORY',
+        help="%s, can be repeated (categories: %s)" % (help, ', '.join(categories)),
+    )
+
+
+def _select(topic, args, output):
+    """Return the entries of `topic` selected by the arguments, or None after an error."""
+    categories = args.category or ()
+    if categories and not topic.categories():
+        output.error(f"The {topic.name} topic has no categories")
+        return None
+    return topic.select(getattr(args, 'names', ()), categories)
 
 
 def cmd_list(args, output):
@@ -112,7 +135,10 @@ def cmd_list(args, output):
             output.print(f"{output.d_name(topic.name.ljust(width))}  {topic.help}")
         return ExitCode.SUCCESS
 
-    for entry in get_topic(args.topic).entries():
+    entries = _select(get_topic(args.topic), args, output)
+    if entries is None:
+        return ExitCode.ERROR
+    for entry in entries:
         output.print(entry.name)
     return ExitCode.SUCCESS
 
@@ -136,7 +162,9 @@ def cmd_show(args, output):
 
     topic = get_topic(args.topic)
     try:
-        entries = topic.select(args.names)
+        entries = _select(topic, args, output)
+        if entries is None:
+            return ExitCode.ERROR
         text = FORMATTERS[args.format](topic, entries, render_output)
     except DocNotFoundError as e:
         output.error(f"No such {topic.name} entry: {', '.join(e.names)}")
